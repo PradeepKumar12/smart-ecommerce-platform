@@ -26,3 +26,9 @@
 
 9. **Why apply a new password rule to registration rather than login?**
    Applying it to login would prevent existing users with older passwords from authenticating.
+
+10. **Why does a cart stock check not guarantee checkout availability?**
+    It does not reserve stock; another checkout can consume that inventory before this customer checks out.
+
+11. **How are cart item operations scoped to an owner?**
+    The service loads the cart for the authenticated principal and searches only that cart's items, returning `404` when an item is not present there.

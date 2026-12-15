@@ -4,6 +4,7 @@ import java.security.Principal;
 import java.util.Optional;
 
 import com.pradeep.ecommerce.exception.CartItemNotFoundException;
+import com.pradeep.ecommerce.exception.InsufficientStockException;
 import com.pradeep.ecommerce.exception.ProductNotFoundException;
 import com.pradeep.ecommerce.exception.UserNotFoundException;
 import com.pradeep.ecommerce.product.Product;
@@ -30,6 +31,7 @@ public class CartService {
         this.userRepository = userRepository;
     }
 
+    @Transactional
     public CartResponse view(Principal principal) {
         Cart cart = getOrCreateCart(principal);
         return cartMapper.toResponse(cart);
@@ -44,9 +46,12 @@ public class CartService {
         Optional<CartItem> existing = cart.getItems().stream()
                 .filter(item -> item.getProduct().getId().equals(product.getId()))
                 .findFirst();
+        long quantity = request.getQuantity().longValue()
+                + (existing.isPresent() ? existing.get().getQuantity().longValue() : 0L);
+        validateStock(product, quantity);
         if (existing.isPresent()) {
             CartItem item = existing.get();
-            item.setQuantity(item.getQuantity() + request.getQuantity());
+            item.setQuantity((int) quantity);
         } else {
             cart.addItem(new CartItem(product, request.getQuantity()));
         }
@@ -59,6 +64,7 @@ public class CartService {
                                        QuantityRequest request) {
         Cart cart = getOrCreateCart(principal);
         CartItem item = findCartItem(cart, productId);
+        validateStock(item.getProduct(), request.getQuantity());
         item.setQuantity(request.getQuantity());
         return cartMapper.toResponse(cartRepository.save(cart));
     }
@@ -83,5 +89,11 @@ public class CartService {
                 .filter(item -> item.getProduct().getId().equals(productId))
                 .findFirst()
                 .orElseThrow(() -> new CartItemNotFoundException(productId));
+    }
+
+    private void validateStock(Product product, long quantity) {
+        if (quantity > product.getStockQuantity()) {
+            throw new InsufficientStockException(product.getName(), product.getStockQuantity(), quantity);
+        }
     }
 }

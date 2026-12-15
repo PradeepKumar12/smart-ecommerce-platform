@@ -178,7 +178,7 @@ Update quantity example:
 }
 ```
 
-Cart ownership is derived only from the authenticated user. Product and cart ownership are validated server-side.
+Cart ownership is derived only from the authenticated user; the item routes use product IDs and operate only on that user's cart. A missing owned item returns `404`. Quantities must be positive and cannot exceed current stock, including when a repeated add merges into an existing line; insufficient stock returns `409`. This is a soft check, not a reservation: checkout validates and deducts stock separately. Cart responses include each line's `subtotal` and the cart `total`.
 
 ## Order APIs
 

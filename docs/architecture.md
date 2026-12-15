@@ -56,6 +56,8 @@ Flyway V6 adds indexes for order history, order-item lookup, and product price f
 The existing V1 migration uses H2 identity syntax, so MySQL mode alone does not make the migration MySQL-compatible. Applied migrations are retained unchanged; a future MySQL migration needs a separately planned baseline and validation of existing data.
 Flyway V7 widens product name and description columns and the order-item name snapshot, retaining historical values and existing price constraints.
 
+Flyway V3 already creates the one-cart-per-user and one-line-per-cart/product constraints and requires positive item quantities. Cart mutations check current product stock but do not reserve it; the separate checkout transaction performs the hard stock check. Cart reads create an empty cart in a writable transaction when one does not yet exist.
+
 ## Production limitations and follow-up
 
 - H2 remains the only bundled JDBC driver; the `prod` profile is configuration groundwork, not a turnkey production deployment.

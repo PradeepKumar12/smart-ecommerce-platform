@@ -11,3 +11,4 @@
 - Expanding a product name also requires expanding the purchase-time name snapshot so that checkout can persist every valid product.
 - Password complexity is validated at registration; enforcing a new registration policy during login would lock out existing users.
 - A database uniqueness constraint resolves concurrent registration races; duplicate-key errors are checked after rollback and translated to a conflict only when the email exists.
+- Cart stock checks are advisory: stock can change before checkout, so only checkout's transactional inventory check can prevent overselling. Merge quantities must be added without integer overflow before comparing against stock.

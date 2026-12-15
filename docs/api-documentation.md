@@ -1,6 +1,6 @@
 # API Documentation
 
-The development profile exposes Swagger UI at `/swagger-ui.html` and the OpenAPI document at `/v3/api-docs`. Swagger is disabled by default outside development. The backend returns JSON success envelopes and unwrapped error responses; successful delete operations return `204 No Content`.
+The development profile exposes Swagger UI at `/swagger-ui.html` and the OpenAPI document at `/v3/api-docs`. Swagger is disabled by default outside development. The backend returns JSON success envelopes and unwrapped error responses; product deletion returns `204 No Content`, while cart item deletion returns the updated cart.
 
 ## Response formats
 
@@ -65,6 +65,12 @@ For protected routes, send `Authorization: Bearer <token>`. Login response data 
 `GET /api/auth/me` returns the authenticated user's DTO in the existing success envelope. The token lifetime uses `JWT_EXPIRATION_MS` when set; otherwise `JWT_EXPIRATION_MINUTES` defaults to 60. User roles in responses remain `CUSTOMER`, `SELLER`, or `ADMIN`; Spring Security authorities use the `ROLE_` prefix.
 
 Both registration endpoints require a password of 8-72 characters containing an uppercase letter, a lowercase letter, a digit, and a symbol. This rule applies to registration, not login for existing accounts. Passwords are stored as BCrypt hashes and are omitted from user responses. Email addresses are checked case-insensitively.
+
+## Cart
+
+The authenticated principal determines the cart owner; requests do not select a user. `GET /api/cart` creates an empty cart if necessary. Add an item with `{"productId":1,"quantity":2}`; update its quantity with `{"quantity":3}`. Update and delete paths use the product ID, not the cart-item ID. They return `404` when that product is not in the caller's cart, including when it exists only in another user's cart.
+
+An add for an existing product increases its quantity. Positive quantities are required (`400` otherwise), and the resulting quantity may not exceed current stock (`409`); a missing product returns `404`. These checks do not reserve stock, so checkout must verify stock again. Responses retain the existing success envelope, with `data.items` containing `price`, `quantity`, and `subtotal`, and `data.total` containing the sum of subtotals. Prices reflect the current product price.
 
 ## Product validation
 
