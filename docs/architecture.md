@@ -16,8 +16,8 @@ The React + TypeScript frontend calls the backend through a shared Axios client.
 
 | Profile | Purpose | Database | Swagger / H2 console |
 |---|---|---|---|
-| `dev` (default) | Local development | In-memory H2 | Swagger enabled; H2 console opt-in |
-| `test` | Maven tests | Isolated in-memory H2 | Disabled |
+| `dev` (default) | Local development | File-based H2, MySQL mode | Swagger enabled; H2 console opt-in |
+| `test` | Maven tests | Isolated in-memory H2, MySQL mode | Disabled |
 | `prod` | Deployment configuration | Required external JDBC settings | Disabled |
 
 `JWT_SECRET` is required in `dev` and `prod`; the test profile contains a test-only signing key. Production must use a randomly generated secret from its secret manager, not a committed value. The production profile requires `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, and `DB_DRIVER_CLASS_NAME`. The repository currently ships only the H2 driver, so a production database driver and connection settings must be added before deployment.
@@ -52,6 +52,9 @@ Admin provisioning is intentionally an operator-only task and is not exposed as 
 ## Persistence and query behavior
 
 Flyway V6 adds indexes for order history, order-item lookup, and product price filters. Cart queries fetch cart items and products together, and order-history queries fetch order items to avoid the observed per-row lazy-load patterns. Product search is paginated with a maximum page size. The legacy `GET /api/products` and admin-only `GET /api/users` endpoints still return full lists; use product search for catalog clients and add bounded pagination before those lists grow substantially.
+
+The existing V1 migration uses H2 identity syntax, so MySQL mode alone does not make the migration MySQL-compatible. Applied migrations are retained unchanged; a future MySQL migration needs a separately planned baseline and validation of existing data.
+Flyway V7 widens product name and description columns and the order-item name snapshot, retaining historical values and existing price constraints.
 
 ## Production limitations and follow-up
 

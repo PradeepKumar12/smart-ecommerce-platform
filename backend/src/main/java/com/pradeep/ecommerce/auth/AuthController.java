@@ -1,6 +1,7 @@
 package com.pradeep.ecommerce.auth;
 
 import java.net.URI;
+import java.security.Principal;
 
 import javax.validation.Valid;
 
@@ -8,6 +9,7 @@ import com.pradeep.ecommerce.common.ApiResponse;
 import com.pradeep.ecommerce.user.RegisterUserRequest;
 import com.pradeep.ecommerce.user.UserResponse;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -33,5 +35,10 @@ public class AuthController {
     @PostMapping("/login")
     public ResponseEntity<ApiResponse<AuthResponse>> login(@Valid @RequestBody LoginRequest request) {
         return ResponseEntity.ok(ApiResponse.success(authService.login(request)));
+    }
+
+    @GetMapping("/me")
+    public ResponseEntity<ApiResponse<UserResponse>> me(Principal principal) {
+        return ResponseEntity.ok(ApiResponse.success(authService.currentUser(principal.getName())));
     }
 }

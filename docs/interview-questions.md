@@ -14,3 +14,15 @@
 
 5. **How were lazy-loading query patterns addressed?**
    Entity graphs fetch cart items/products and order items along with their parent records, avoiding repeated lazy queries during response mapping. Flyway also adds indexes for order history, order-item lookup, and price filtering.
+
+6. **Why check a JWT role against the persisted user role?**
+   A valid signature alone does not reflect later role changes. Comparing the claim to the current account role rejects stale tokens instead of preserving outdated privileges.
+
+7. **Does H2 MySQL mode guarantee migration compatibility with MySQL?**
+   No. MySQL must be tested separately, especially when existing migrations contain H2-specific identity syntax.
+
+8. **Why widen order-item product names when expanding product names?**
+   Order items retain a purchase-time name snapshot, which must be able to store every valid product name.
+
+9. **Why apply a new password rule to registration rather than login?**
+   Applying it to login would prevent existing users with older passwords from authenticating.

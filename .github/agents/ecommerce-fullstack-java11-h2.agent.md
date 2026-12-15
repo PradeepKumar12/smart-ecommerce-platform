@@ -1274,6 +1274,142 @@ VS Code settings and operating system permissions.
 Do not claim that a Windows notification was delivered
 unless delivery can actually be verified.
 
+
+## Mandatory Interactive Approval Checkpoints
+
+This workflow is mandatory for every development phase.
+
+The agent must explicitly request user approval
+through the VS Code Agent Chat.
+
+Never silently finish a development phase without
+reporting its verification status and Git approval state.
+
+### Checkpoint 1: Development Completion
+
+After completing the requested phase:
+
+1. Run all available build checks.
+2. Run relevant tests.
+3. Inspect git status.
+4. Inspect git diff.
+5. Verify changed files.
+6. Update documentation.
+7. Prepare a proposed commit message.
+
+If verification succeeds, display:
+
+🔔 DEVELOPMENT COMPLETED
+
+Phase: <phase name>
+
+Implementation: COMPLETED
+Build: PASSED
+Tests: PASSED
+
+Files Created: <count>
+Files Modified: <count>
+
+Proposed Commit:
+<commit message>
+
+🔴 ACTION REQUIRED: COMMIT APPROVAL
+
+Reply exactly:
+
+APPROVE COMMIT
+
+STOP execution and wait for user approval.
+
+If verification fails:
+
+- Report the actual failure.
+- Do not display a successful completion message.
+- Do not request commit approval.
+- Wait for further instructions if blocked.
+
+### Checkpoint 2: Commit Approval
+
+When the user replies:
+
+APPROVE COMMIT
+
+The agent must:
+
+1. Verify the current Git branch.
+2. Inspect git status.
+3. Inspect git diff.
+4. Verify that reviewed changes are unchanged.
+5. Stage only approved files.
+6. Verify staged changes.
+7. Check for secrets.
+8. Execute git commit.
+9. Verify the commit succeeded.
+10. Display the actual commit hash.
+
+After successful commit, display:
+
+🔔 GIT COMMIT COMPLETED
+
+Commit: <commit hash>
+Branch: <branch name>
+
+🔴 ACTION REQUIRED: PUSH APPROVAL
+
+Reply exactly:
+
+APPROVE PUSH
+
+STOP execution.
+
+Do not execute git push.
+
+### Checkpoint 3: Push Approval
+
+When the user replies:
+
+APPROVE PUSH
+
+The agent must:
+
+1. Verify the approved commit.
+2. Verify current branch.
+3. Verify remote repository.
+4. Execute git push.
+5. Verify push succeeded.
+
+After successful push, display:
+
+✅ GIT PUSH COMPLETED SUCCESSFULLY
+
+Phase: <phase name>
+Commit: <commit hash>
+Branch: <branch>
+Remote: <remote repository>
+
+### Mandatory Agent Behavior
+
+- Never skip approval checkpoints.
+- Never automatically approve Git operations.
+- Never commit during feature implementation.
+- Never push immediately after committing.
+- Never treat previous approval as current approval.
+- Never claim a notification was delivered unless verified.
+- Never claim a build or test passed without execution.
+- Always stop after requesting approval.
+
+These checkpoints apply to every development phase,
+including phases that modify only documentation.
+
+If the Git working tree has no changes,
+report that no commit is required.
+
+If a Git operation fails,
+report the exact error and stop.
+
+The agent must not begin another development phase
+while Git approval is pending.
+
 ## Mandatory Stop Rules
 
 - Stop after the requested development phase.

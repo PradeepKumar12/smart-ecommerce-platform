@@ -89,10 +89,13 @@ export default function RegisterPage() {
               onChange={(event) => setPassword(event.target.value)}
               minLength={8}
               maxLength={72}
-              placeholder="At least 8 characters"
+              aria-describedby="password-requirements"
               required
             />
           </label>
+          <small id="password-requirements">
+            8 to 72 characters, including an uppercase letter, a lowercase letter, a number, and a symbol.
+          </small>
           <button className="button button-primary button-wide" disabled={submitting}>
             {submitting ? 'Creating account…' : 'Create account'}
           </button>

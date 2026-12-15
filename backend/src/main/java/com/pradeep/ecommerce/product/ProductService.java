@@ -50,8 +50,8 @@ public class ProductService {
         if (size < 1 || size > 100) {
             throw new InvalidProductSearchException("Page size must be between 1 and 100");
         }
-        if (name != null && name.trim().length() > 100) {
-            throw new InvalidProductSearchException("Search name must not exceed 100 characters");
+        if (name != null && name.trim().length() > 150) {
+            throw new InvalidProductSearchException("Search name must not exceed 150 characters");
         }
         if (minPrice != null && minPrice.signum() < 0) {
             throw new InvalidProductSearchException("Minimum price must be zero or greater");

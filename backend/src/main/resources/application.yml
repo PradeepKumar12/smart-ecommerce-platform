@@ -31,4 +31,5 @@ logging:
 
 app:
   jwt:
+    expiration-ms: ${JWT_EXPIRATION_MS:#{null}}
     expiration-minutes: ${JWT_EXPIRATION_MINUTES:60}

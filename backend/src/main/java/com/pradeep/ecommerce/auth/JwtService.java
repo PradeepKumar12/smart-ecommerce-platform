@@ -20,12 +20,17 @@ public class JwtService {
     private final long expirationMillis;
 
     public JwtService(@Value("${app.jwt.secret}") String secret,
+                      @Value("${app.jwt.expiration-ms:#{null}}") Long expirationMillis,
                       @Value("${app.jwt.expiration-minutes:60}") long expirationMinutes) {
-        this.signingKey = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
-        if (expirationMinutes <= 0) {
-            throw new IllegalArgumentException("JWT expiration must be greater than zero minutes");
+        if (secret == null || secret.getBytes(StandardCharsets.UTF_8).length < 32) {
+            throw new IllegalArgumentException("JWT secret must be at least 32 UTF-8 bytes");
         }
-        this.expirationMillis = Math.multiplyExact(expirationMinutes, 60_000L);
+        this.signingKey = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
+        this.expirationMillis = expirationMillis != null
+                ? expirationMillis : Math.multiplyExact(expirationMinutes, 60_000L);
+        if (this.expirationMillis <= 0) {
+            throw new IllegalArgumentException("JWT expiration must be greater than zero");
+        }
     }
 
     public String generateToken(User user) {

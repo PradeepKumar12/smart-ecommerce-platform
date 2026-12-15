@@ -36,6 +36,7 @@ public class SecurityConfig {
                 .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
                 .and()
                 .authorizeRequests()
+                .antMatchers("/api/auth/me").authenticated()
                 .antMatchers("/api/auth/**", "/api/health", "/h2-console/**",
                         "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs", "/v3/api-docs/**").permitAll()
                 .antMatchers(HttpMethod.GET, "/api/products/**").permitAll()

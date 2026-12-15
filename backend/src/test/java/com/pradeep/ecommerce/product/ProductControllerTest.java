@@ -77,6 +77,43 @@ class ProductControllerTest {
     }
 
     @Test
+    void createAndUpdateRejectTooShortNameAndZeroPrice() throws Exception {
+        String request = "{\"name\":\" x \",\"price\":0,\"stockQuantity\":0}";
+        mockMvc.perform(post("/api/products").contentType(MediaType.APPLICATION_JSON).content(request))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.name").exists())
+                .andExpect(jsonPath("$.fieldErrors.price").exists());
+        mockMvc.perform(put("/api/products/1").contentType(MediaType.APPLICATION_JSON).content(request))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.name").exists())
+                .andExpect(jsonPath("$.fieldErrors.price").exists());
+    }
+
+    @Test
+    void createAcceptsMaximumLengthsAndSmallestPositivePrice() throws Exception {
+        String name = "N".repeat(150);
+        String description = "D".repeat(1000);
+        when(productService.create(any(ProductRequest.class))).thenReturn(
+                new ProductResponse(1L, name, description, new BigDecimal("0.01"), 0, null, null));
+
+        mockMvc.perform(post("/api/products").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"" + name + "\",\"description\":\"" + description
+                                + "\",\"price\":0.01,\"stockQuantity\":0}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.name").value(name));
+    }
+
+    @Test
+    void createRejectsFieldsBeyondMaximumLengths() throws Exception {
+        mockMvc.perform(post("/api/products").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"" + "N".repeat(151) + "\",\"description\":\""
+                                + "D".repeat(1001) + "\",\"price\":1,\"stockQuantity\":0}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.name").exists())
+                .andExpect(jsonPath("$.fieldErrors.description").exists());
+    }
+
+    @Test
     void getReturnsNotFoundForMissingProduct() throws Exception {
         when(productService.findById(99L)).thenThrow(new ProductNotFoundException(99L));
 

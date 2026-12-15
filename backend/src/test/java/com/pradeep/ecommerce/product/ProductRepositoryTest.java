@@ -5,11 +5,17 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import java.math.BigDecimal;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
+import com.pradeep.ecommerce.order.Order;
+import com.pradeep.ecommerce.order.OrderItem;
+import com.pradeep.ecommerce.user.User;
+import com.pradeep.ecommerce.user.UserRole;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -19,6 +25,28 @@ class ProductRepositoryTest {
 
     @Autowired
     private ProductRepository productRepository;
+
+    @Autowired
+    private TestEntityManager entityManager;
+
+    @Test
+    void persistsExpandedFieldsAndOrderItemNameSnapshot() {
+        String name = "N".repeat(150);
+        String description = "D".repeat(1000);
+        Product product = productRepository.saveAndFlush(new Product(name, description, new BigDecimal("0.01"), 1));
+        User user = entityManager.persistAndFlush(
+                new User("Test", "User", "snapshot@example.com", "test-hash", UserRole.CUSTOMER));
+        Order order = new Order(user);
+        order.addItem(new OrderItem(product, 1));
+        entityManager.persistAndFlush(order);
+        Long orderId = order.getId();
+        entityManager.clear();
+
+        assertEquals(description, productRepository.findById(Objects.requireNonNull(product.getId()))
+                .orElseThrow().getDescription());
+        assertEquals(name, entityManager.find(Order.class, orderId).getItems().get(0).getProductName());
+        assertEquals(1, productRepository.search(name, null, null, PageRequest.of(0, 10)).getTotalElements());
+    }
 
     @Test
     void searchFiltersByNameAndInclusivePriceRangeAndSortsResults() {

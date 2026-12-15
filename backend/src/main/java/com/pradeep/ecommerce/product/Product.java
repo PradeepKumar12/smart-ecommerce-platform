@@ -20,10 +20,10 @@ public class Product {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, unique = true, length = 100)
+    @Column(nullable = false, unique = true, length = 150)
     private String name;
 
-    @Column(length = 500)
+    @Column(length = 1000)
     private String description;
 
     @Column(nullable = false, precision = 19, scale = 2)

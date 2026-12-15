@@ -2,6 +2,7 @@ package com.pradeep.ecommerce.user;
 
 import javax.validation.constraints.Email;
 import javax.validation.constraints.NotBlank;
+import javax.validation.constraints.Pattern;
 import javax.validation.constraints.Size;
 
 public class RegisterUserRequest {
@@ -21,6 +22,8 @@ public class RegisterUserRequest {
 
     @NotBlank(message = "Password is required")
     @Size(min = 8, max = 72, message = "Password must contain between 8 and 72 characters")
+    @Pattern(regexp = "(?s)^(?=.*\\p{Lu})(?=.*\\p{Ll})(?=.*\\p{Nd})(?=.*[\\p{P}\\p{S}]).*$",
+            message = "Password must contain an uppercase letter, a lowercase letter, a digit, and a symbol")
     private String password;
 
     public String getFirstName() {

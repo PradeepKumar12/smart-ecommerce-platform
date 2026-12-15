@@ -7,7 +7,7 @@ A modular-monolith e-commerce order management platform built incrementally.
 - Java 11
 - Spring Boot 2.7.18
 - Maven
-- H2 in-memory database
+- H2 file database in MySQL compatibility mode
 - Flyway
 - Spring Data JPA
 - Springdoc OpenAPI / Swagger UI
@@ -32,7 +32,9 @@ cd backend
 mvn spring-boot:run
 ```
 
-The default `dev` profile starts the application at `http://localhost:8080`. `JWT_SECRET` is required; do not use the example value outside local development. The H2 console is disabled by default; opt in for local development with `$env:H2_CONSOLE_ENABLED = "true"`.
+The default `dev` profile starts the application at `http://localhost:8080` using a persistent H2 database at `backend/data/ecommerce` when launched from `backend/`. Data now persists across restarts; any data from the earlier in-memory default is not migrated. `DB_URL` overrides this default, including its compatibility mode. `JWT_SECRET` is required; do not use the example value outside local development. The H2 console is disabled by default; opt in for local development with `$env:H2_CONSOLE_ENABLED = "true"`.
+
+Flyway retains its existing migrations and checksums. The existing V1 uses H2 identity syntax and is not directly executable on MySQL; H2's MySQL mode does not make that migration MySQL-compatible.
 
 ## Health Check
 
@@ -88,18 +90,20 @@ Create example:
 
 Validation rules:
 
-- Name: required, maximum 100 characters
-- Description: maximum 500 characters
-- Price: required, zero or greater
+- Name: required, 2 to 150 characters after trimming
+- Description: maximum 1000 characters
+- Price: required, greater than zero, with at most two decimal places
 - Stock quantity: required, zero or greater
 - Product names must be unique
+
+These rules apply to new products and updates. Existing zero-price or one-character-name products remain readable, but must meet the new rules when updated.
 
 ## User APIs
 
 | Method | Endpoint | Description |
 |---|---|---|
 | POST | `/api/users/register` | Register a customer |
-| GET | `/api/users/{id}` | Get the authenticated user's own record |
+| GET | `/api/users/{id}` | Get own record, or any user as ADMIN |
 | GET | `/api/users` | List users (ADMIN only) |
 
 Registration example:
@@ -109,11 +113,11 @@ Registration example:
   "firstName": "Pradeep",
   "lastName": "Kumar",
   "email": "pradeep@example.com",
-  "password": "Password123"
+  "password": "Password123!"
 }
 ```
 
-Passwords are hashed with BCrypt. Registration responses never contain password hashes.
+New passwords must be 8-72 characters and contain an uppercase letter, a lowercase letter, a digit, and a symbol. Passwords are hashed with BCrypt. Registration responses never contain password hashes. Existing accounts can continue using their current passwords.
 Email addresses are normalized to lowercase and must be unique. New users receive the `CUSTOMER` role.
 
 ## Authentication APIs
@@ -122,6 +126,7 @@ Email addresses are normalized to lowercase and must be unique. New users receiv
 |---|---|---|
 | POST | `/api/auth/register` | Public |
 | POST | `/api/auth/login` | Public |
+| GET | `/api/auth/me` | Authenticated current user |
 | POST | `/api/products` | ADMIN bearer token required |
 | PUT | `/api/products/{id}` | ADMIN bearer token required |
 | DELETE | `/api/products/{id}` | ADMIN bearer token required |
@@ -132,7 +137,7 @@ Login example:
 ```json
 {
   "email": "pradeep@example.com",
-  "password": "Password123"
+  "password": "Password123!"
 }
 ```
 
@@ -142,7 +147,7 @@ Send the returned token in protected requests:
 Authorization: Bearer <token>
 ```
 
-Tokens expire after 60 minutes by default. Configure `JWT_SECRET` and `JWT_EXPIRATION_MINUTES` for the environment.
+Tokens expire after 60 minutes by default. Set `JWT_SECRET` to a random secret of at least 32 UTF-8 bytes and optionally set `JWT_EXPIRATION_MS` to a positive lifetime in milliseconds. The legacy `JWT_EXPIRATION_MINUTES` setting remains supported when `JWT_EXPIRATION_MS` is unset. Registration always creates a `CUSTOMER`; `SELLER` and `ADMIN` roles cannot be selected through registration.
 Public registration always creates a `CUSTOMER`; an administrator must be provisioned through a trusted operator-only process. There is intentionally no public admin-registration path.
 
 ## Cart APIs

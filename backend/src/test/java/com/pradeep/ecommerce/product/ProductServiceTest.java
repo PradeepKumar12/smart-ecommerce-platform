@@ -3,6 +3,8 @@ package com.pradeep.ecommerce.product;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -18,6 +20,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 @ExtendWith(MockitoExtension.class)
 class ProductServiceTest {
@@ -85,6 +89,18 @@ class ProductServiceTest {
                 () -> productService.search(null, null, null, 0, 10, "stockQuantity", "asc"));
 
         verify(productRepository, never()).search(any(), any(), any(), any());
+    }
+
+    @Test
+    void searchAllowsFullProductNameButRejectsLongerInput() {
+        String name = "N".repeat(150);
+        when(productRepository.search(eq(name), isNull(), isNull(), any(Pageable.class)))
+                .thenReturn(Page.empty());
+
+        productService.search(name, null, null, 0, 10, "name", "asc");
+        assertThrows(InvalidProductSearchException.class,
+                () -> productService.search(name + "N", null, null, 0, 10, "name", "asc"));
+        verify(productRepository).search(eq(name), isNull(), isNull(), any(Pageable.class));
     }
 
     @Test

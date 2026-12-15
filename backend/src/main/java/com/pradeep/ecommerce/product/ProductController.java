@@ -31,7 +31,7 @@ public class ProductController {
 
     @PostMapping
     @SecurityRequirement(name = "bearerAuth")
-    public ResponseEntity<ApiResponse<ProductResponse>> create(@Valid @RequestBody ProductRequest request) {
+    public ResponseEntity<ApiResponse<ProductResponse>> create(@Valid @RequestBody CreateProductRequest request) {
         ProductResponse response = productService.create(request);
         return ResponseEntity.created(URI.create("/api/products/" + response.getId()))
                 .body(ApiResponse.success(response));
@@ -63,7 +63,7 @@ public class ProductController {
     @PutMapping("/{id}")
     @SecurityRequirement(name = "bearerAuth")
     public ResponseEntity<ApiResponse<ProductResponse>> update(@PathVariable Long id,
-                                                                @Valid @RequestBody ProductRequest request) {
+                                                                @Valid @RequestBody UpdateProductRequest request) {
         return ResponseEntity.ok(ApiResponse.success(productService.update(id, request)));
     }
 

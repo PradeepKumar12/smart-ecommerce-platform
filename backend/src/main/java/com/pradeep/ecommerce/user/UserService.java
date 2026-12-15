@@ -46,6 +46,19 @@ public class UserService {
         return userMapper.toResponse(user);
     }
 
+    public UserResponse findByIdForAdmin(Long id) {
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new UserNotFoundException(id));
+        return userMapper.toResponse(user);
+    }
+
+    public UserResponse findByEmail(String email) {
+        User user = userRepository.findByEmailIgnoreCase(email)
+                .orElseThrow(() -> new org.springframework.security.core.userdetails.UsernameNotFoundException(
+                        "Authenticated user not found"));
+        return userMapper.toResponse(user);
+    }
+
     public List<UserResponse> findAll() {
         return userRepository.findAll().stream()
                 .map(userMapper::toResponse)

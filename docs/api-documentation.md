@@ -39,13 +39,14 @@ The frontend Axios response interceptor extracts `data` from successful envelope
 | GET | `/api/health` | Public |
 | POST | `/api/auth/register` | Public; creates a customer |
 | POST | `/api/auth/login` | Public |
+| GET | `/api/auth/me` | Authenticated current user |
 | GET | `/api/products` | Public; legacy unbounded list |
 | GET | `/api/products/{id}` | Public |
 | GET | `/api/products/search` | Public; paginated search |
 | POST | `/api/products` | ADMIN |
 | PUT | `/api/products/{id}` | ADMIN |
 | DELETE | `/api/products/{id}` | ADMIN; `204` |
-| GET | `/api/users/{id}` | Authenticated owner |
+| GET | `/api/users/{id}` | Authenticated owner or ADMIN |
 | GET | `/api/users` | ADMIN |
 | GET | `/api/cart` | Authenticated owner |
 | POST | `/api/cart/items` | Authenticated owner |
@@ -61,10 +62,17 @@ The frontend Axios response interceptor extracts `data` from successful envelope
 | GET | `/api/payments/{orderId}` | Authenticated order owner |
 
 For protected routes, send `Authorization: Bearer <token>`. Login response data includes `token`, `tokenType`, `email`, and `role`.
+`GET /api/auth/me` returns the authenticated user's DTO in the existing success envelope. The token lifetime uses `JWT_EXPIRATION_MS` when set; otherwise `JWT_EXPIRATION_MINUTES` defaults to 60. User roles in responses remain `CUSTOMER`, `SELLER`, or `ADMIN`; Spring Security authorities use the `ROLE_` prefix.
+
+Both registration endpoints require a password of 8-72 characters containing an uppercase letter, a lowercase letter, a digit, and a symbol. This rule applies to registration, not login for existing accounts. Passwords are stored as BCrypt hashes and are omitted from user responses. Email addresses are checked case-insensitively.
+
+## Product validation
+
+Product creation and full updates require a name of 2-150 characters after trimming, a positive price with at most two decimal places, and a nonnegative integer stock quantity. Description is optional and limited to 1000 characters. Existing zero-price or one-character-name records remain readable but must satisfy these rules when updated. Flyway V7 widens product fields and the order-item name snapshot without changing earlier migrations.
 
 ## Product search
 
-`GET /api/products/search` accepts optional `name`, `minPrice`, and `maxPrice` filters plus `page`, `size`, `sortBy`, and `sortDirection`. Pagination is zero-based; `size` defaults to 10 and is capped at 100. Sort fields are `name`, `price`, and `createdAt`; direction is `asc` or `desc`.
+`GET /api/products/search` accepts optional `name` (up to 150 characters), `minPrice`, and `maxPrice` filters plus `page`, `size`, `sortBy`, and `sortDirection`. Pagination is zero-based; `size` defaults to 10 and is capped at 100. Sort fields are `name`, `price`, and `createdAt`; direction is `asc` or `desc`.
 
 Example:
 

@@ -10,6 +10,7 @@ import java.util.Optional;
 import com.pradeep.ecommerce.exception.InvalidCredentialsException;
 import com.pradeep.ecommerce.user.User;
 import com.pradeep.ecommerce.user.UserRepository;
+import com.pradeep.ecommerce.user.UserRegistrationService;
 import com.pradeep.ecommerce.user.UserRole;
 import com.pradeep.ecommerce.user.UserService;
 import org.junit.jupiter.api.BeforeEach;
@@ -29,6 +30,9 @@ class AuthServiceTest {
     private UserService userService;
 
     @Mock
+    private UserRegistrationService userRegistrationService;
+
+    @Mock
     private PasswordEncoder passwordEncoder;
 
     @Mock
@@ -39,7 +43,7 @@ class AuthServiceTest {
     @BeforeEach
     void setUp() {
         authService = new AuthService(
-                userRepository, userService, passwordEncoder, jwtService);
+                userRepository, userService, userRegistrationService, passwordEncoder, jwtService);
     }
 
     @Test

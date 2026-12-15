@@ -12,14 +12,14 @@ import javax.validation.constraints.Size;
 public class ProductRequest {
 
     @NotBlank(message = "Name is required")
-    @Size(max = 100, message = "Name must not exceed 100 characters")
+    @Size(min = 2, max = 150, message = "Name must be between 2 and 150 characters")
     private String name;
 
-    @Size(max = 500, message = "Description must not exceed 500 characters")
+    @Size(max = 1000, message = "Description must not exceed 1000 characters")
     private String description;
 
     @NotNull(message = "Price is required")
-    @DecimalMin(value = "0.00", inclusive = true, message = "Price must be zero or greater")
+    @DecimalMin(value = "0.00", inclusive = false, message = "Price must be greater than zero")
     @Digits(integer = 17, fraction = 2, message = "Price must have at most 2 decimal places")
     private BigDecimal price;
 
@@ -32,7 +32,7 @@ public class ProductRequest {
     }
 
     public void setName(String name) {
-        this.name = name;
+        this.name = name == null ? null : name.trim();
     }
 
     public String getDescription() {

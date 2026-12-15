@@ -32,6 +32,9 @@ class UserControllerTest {
     private UserService userService;
 
     @MockBean
+    private UserRegistrationService userRegistrationService;
+
+    @MockBean
     private JwtAuthenticationFilter jwtAuthenticationFilter;
 
     @Test
@@ -39,12 +42,12 @@ class UserControllerTest {
         UserResponse response = new UserResponse(
                 1L, "Pradeep", "Kumar", "pradeep@example.com",
                 UserRole.CUSTOMER, null);
-        when(userService.register(any(RegisterUserRequest.class))).thenReturn(response);
+        when(userRegistrationService.register(any(RegisterUserRequest.class))).thenReturn(response);
 
         mockMvc.perform(post("/api/users/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"firstName\":\"Pradeep\",\"lastName\":\"Kumar\","
-                                + "\"email\":\"pradeep@example.com\",\"password\":\"Password123\"}"))
+                                + "\"email\":\"pradeep@example.com\",\"password\":\"Password123!\"}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.data.id").value(1L))
@@ -62,6 +65,29 @@ class UserControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fieldErrors.email").exists())
                 .andExpect(jsonPath("$.fieldErrors.password").exists());
+    }
+
+    @Test
+    void registerRejectsPasswordsMissingEachRequiredCharacterType() throws Exception {
+        for (String password : new String[] {"password1!", "PASSWORD1!", "Password!!", "Password1"}) {
+            mockMvc.perform(post("/api/users/register")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"firstName\":\"Test\",\"lastName\":\"User\","
+                                    + "\"email\":\"test@example.com\",\"password\":\"" + password + "\"}"))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.fieldErrors.password").exists());
+        }
+    }
+
+    @Test
+    void registrationAcceptsUnicodeLettersAndSymbols() throws Exception {
+        UserResponse response = new UserResponse(
+                1L, "Test", "User", "test@example.com", UserRole.CUSTOMER, null);
+        when(userRegistrationService.register(any(RegisterUserRequest.class))).thenReturn(response);
+        mockMvc.perform(post("/api/users/register").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"firstName\":\"Test\",\"lastName\":\"User\","
+                                + "\"email\":\"test@example.com\",\"password\":\"\\u00c1\\u00e11!aaaa\"}"))
+                .andExpect(status().isCreated());
     }
 
     @Test

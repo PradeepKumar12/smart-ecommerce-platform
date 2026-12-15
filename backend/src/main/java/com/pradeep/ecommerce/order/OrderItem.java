@@ -30,7 +30,7 @@ public class OrderItem {
     @JoinColumn(name = "product_id", nullable = false)
     private Product product;
 
-    @Column(name = "product_name", nullable = false, length = 100)
+    @Column(name = "product_name", nullable = false, length = 150)
     private String productName;
 
     @Column(name = "unit_price", nullable = false, precision = 19, scale = 2)

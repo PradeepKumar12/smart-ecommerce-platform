@@ -39,27 +39,27 @@ class UserServiceTest {
     @Test
     void registerHashesPasswordAndCreatesCustomer() {
         RegisterUserRequest request = request(
-                "Pradeep", "Kumar", "Pradeep@example.com", "Password123");
+                "Pradeep", "Kumar", "Pradeep@example.com", "Password123!");
         User saved = new User(
                 "Pradeep", "Kumar", "pradeep@example.com",
                 "$2a$10$hashed", UserRole.CUSTOMER);
 
         when(userRepository.existsByEmailIgnoreCase("pradeep@example.com")).thenReturn(false);
-        when(passwordEncoder.encode("Password123")).thenReturn("$2a$10$hashed");
+        when(passwordEncoder.encode("Password123!")).thenReturn("$2a$10$hashed");
         when(userRepository.save(any(User.class))).thenReturn(saved);
 
         UserResponse response = userService.register(request);
 
         assertEquals("pradeep@example.com", response.getEmail());
         assertEquals(UserRole.CUSTOMER, response.getRole());
-        verify(passwordEncoder).encode("Password123");
+        verify(passwordEncoder).encode("Password123!");
         verify(userRepository).save(any(User.class));
     }
 
     @Test
     void registerRejectsDuplicateEmail() {
         RegisterUserRequest request = request(
-                "Pradeep", "Kumar", "test@example.com", "Password123");
+                "Pradeep", "Kumar", "test@example.com", "Password123!");
         when(userRepository.existsByEmailIgnoreCase("test@example.com")).thenReturn(true);
 
         assertThrows(DuplicateEmailException.class, () -> userService.register(request));
