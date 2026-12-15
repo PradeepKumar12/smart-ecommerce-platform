@@ -69,9 +69,11 @@ class UserServiceTest {
 
     @Test
     void findByIdReturnsNotFoundException() {
-        when(userRepository.findById(99L)).thenReturn(Optional.empty());
+        when(userRepository.findByIdAndEmailIgnoreCase(99L, "pradeep@example.com"))
+                .thenReturn(Optional.empty());
 
-        assertThrows(UserNotFoundException.class, () -> userService.findById(99L));
+        assertThrows(UserNotFoundException.class,
+                () -> userService.findById(99L, "pradeep@example.com"));
     }
 
     private RegisterUserRequest request(String firstName, String lastName,

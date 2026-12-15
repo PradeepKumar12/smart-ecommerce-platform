@@ -1,0 +1,10 @@
+package com.pradeep.ecommerce.exception;
+
+import com.pradeep.ecommerce.order.OrderStatus;
+
+public class InvalidOrderStatusTransitionException extends RuntimeException {
+
+    public InvalidOrderStatusTransitionException(OrderStatus current, OrderStatus requested) {
+        super("Order status cannot transition from " + current + " to " + requested);
+    }
+}

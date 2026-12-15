@@ -4,6 +4,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -45,10 +46,11 @@ class UserControllerTest {
                         .content("{\"firstName\":\"Pradeep\",\"lastName\":\"Kumar\","
                                 + "\"email\":\"pradeep@example.com\",\"password\":\"Password123\"}"))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.id").value(1L))
-                .andExpect(jsonPath("$.email").value("pradeep@example.com"))
-                .andExpect(jsonPath("$.role").value("CUSTOMER"))
-                .andExpect(jsonPath("$.password").doesNotExist());
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.id").value(1L))
+                .andExpect(jsonPath("$.data.email").value("pradeep@example.com"))
+                .andExpect(jsonPath("$.data.role").value("CUSTOMER"))
+                .andExpect(jsonPath("$.data.password").doesNotExist());
     }
 
     @Test
@@ -64,11 +66,24 @@ class UserControllerTest {
 
     @Test
     void getUserReturnsNotFound() throws Exception {
-        when(userService.findById(99L)).thenThrow(new UserNotFoundException(99L));
+        when(userService.findById(99L, "pradeep@example.com"))
+                .thenThrow(new UserNotFoundException(99L));
 
-        mockMvc.perform(get("/api/users/99"))
+        mockMvc.perform(get("/api/users/99").principal(() -> "pradeep@example.com"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.status").value(404))
                 .andExpect(jsonPath("$.message").value("User not found with id: 99"));
+    }
+
+    @Test
+    void getUserReturnsSuccessEnvelope() throws Exception {
+        UserResponse response = new UserResponse(
+                1L, "Pradeep", "Kumar", "pradeep@example.com", UserRole.CUSTOMER, null);
+        when(userService.findById(1L, "pradeep@example.com")).thenReturn(response);
+
+        mockMvc.perform(get("/api/users/1").principal(() -> "pradeep@example.com"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.id").value(1L));
     }
 }

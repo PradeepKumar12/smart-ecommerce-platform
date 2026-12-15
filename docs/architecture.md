@@ -1,0 +1,62 @@
+# Architecture and Production Readiness
+
+## System shape
+
+The backend is a Java 11 / Spring Boot 2.7 modular monolith. Feature packages own their web, service, repository, DTO, and persistence code; they share common response and exception handling. The normal request path is:
+
+```text
+HTTP controller -> application service -> Spring Data repository -> relational database
+```
+
+Controllers accept and return DTOs rather than JPA entities. Constructor injection is used throughout. Flyway owns schema changes and Hibernate validates mappings at startup (`ddl-auto: validate`). Open EntityManager in View is disabled.
+
+The React + TypeScript frontend calls the backend through a shared Axios client. The client attaches the JWT for protected operations and unwraps the backend success envelope; the frontend therefore continues to consume feature DTOs directly.
+
+## Runtime configuration
+
+| Profile | Purpose | Database | Swagger / H2 console |
+|---|---|---|---|
+| `dev` (default) | Local development | In-memory H2 | Swagger enabled; H2 console opt-in |
+| `test` | Maven tests | Isolated in-memory H2 | Disabled |
+| `prod` | Deployment configuration | Required external JDBC settings | Disabled |
+
+`JWT_SECRET` is required in `dev` and `prod`; the test profile contains a test-only signing key. Production must use a randomly generated secret from its secret manager, not a committed value. The production profile requires `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, and `DB_DRIVER_CLASS_NAME`. The repository currently ships only the H2 driver, so a production database driver and connection settings must be added before deployment.
+
+## API contract
+
+Successful JSON responses are wrapped as:
+
+```json
+{
+  "success": true,
+  "timestamp": "2026-03-01T10:00:00Z",
+  "data": {}
+}
+```
+
+Error responses retain the established `timestamp`, `status`, `error`, `message`, and `fieldErrors` fields. `204 No Content` delete responses remain empty. Swagger/OpenAPI is enabled only in the dev profile.
+
+## Security boundaries
+
+- Public registration always assigns `CUSTOMER`; no public flow can create an administrator.
+- Public catalog reads and authentication endpoints are unauthenticated.
+- Product create/update/delete and user enumeration require `ROLE_ADMIN`.
+- A customer may fetch only their own user record and only their own cart, orders, and payments.
+- Customers may cancel only their own pending orders. Admins may advance eligible orders through the permitted progression; cancelled and delivered orders are terminal.
+- Security is stateless and uses JWT bearer tokens. CSRF is disabled for this stateless API; frame embedding is restricted to same-origin for the optional local H2 console.
+- Authentication/authorization failures return the same JSON error shape as other API errors.
+- Notification logs omit email addresses and payment amounts.
+
+Admin provisioning is intentionally an operator-only task and is not exposed as a registration endpoint. Add an auditable admin-management mechanism before operating with real customers.
+
+## Persistence and query behavior
+
+Flyway V6 adds indexes for order history, order-item lookup, and product price filters. Cart queries fetch cart items and products together, and order-history queries fetch order items to avoid the observed per-row lazy-load patterns. Product search is paginated with a maximum page size. The legacy `GET /api/products` and admin-only `GET /api/users` endpoints still return full lists; use product search for catalog clients and add bounded pagination before those lists grow substantially.
+
+## Production limitations and follow-up
+
+- H2 remains the only bundled JDBC driver; the `prod` profile is configuration groundwork, not a turnkey production deployment.
+- Configure TLS termination, secrets management, database backups, connection-pool sizing, monitoring/alerts, and a deployment health/readiness strategy in the hosting environment.
+- Add rate limiting and account lockout controls before exposing login publicly.
+- Admin provisioning and user-list pagination need operational designs before large-scale use.
+- Payment integrations remain simulated by design.

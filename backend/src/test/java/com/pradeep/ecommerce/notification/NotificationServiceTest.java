@@ -1,6 +1,7 @@
 package com.pradeep.ecommerce.notification;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 import java.math.BigDecimal;
 
@@ -25,9 +26,11 @@ class NotificationServiceTest {
                 new OrderStatusChangedEvent(
                         11L, "buyer@example.com", OrderStatus.PENDING, OrderStatus.SHIPPED));
 
-        assertTrue(output.getOut().contains("subject=\"Order confirmation\""));
-        assertTrue(output.getOut().contains("subject=\"Payment successful\""));
-        assertTrue(output.getOut().contains("subject=\"Order status update\""));
-        assertTrue(output.getOut().contains("buyer@example.com"));
+        assertTrue(output.getOut().contains("event=order_confirmation orderId=11"));
+        assertTrue(output.getOut().contains("event=payment_success orderId=11"));
+        assertTrue(output.getOut().contains("event=order_status_changed orderId=11"));
+        assertTrue(output.getOut().contains("from=PENDING to=SHIPPED"));
+        assertFalse(output.getOut().contains("buyer@example.com"));
+        assertFalse(output.getOut().contains("25.50"));
     }
 }

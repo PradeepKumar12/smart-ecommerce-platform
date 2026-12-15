@@ -2,10 +2,12 @@ package com.pradeep.ecommerce.cart;
 
 import javax.validation.constraints.Min;
 import javax.validation.constraints.NotNull;
+import javax.validation.constraints.Positive;
 
 public class CartRequest {
 
     @NotNull(message = "Product id is required")
+    @Positive(message = "Product id must be greater than zero")
     private Long productId;
 
     @NotNull(message = "Quantity is required")

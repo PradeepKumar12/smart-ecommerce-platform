@@ -4,6 +4,8 @@ import java.security.Principal;
 
 import javax.validation.Valid;
 
+import com.pradeep.ecommerce.common.ApiResponse;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -14,6 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/payments")
+@SecurityRequirement(name = "bearerAuth")
 public class PaymentController {
 
     private final PaymentService paymentService;
@@ -23,32 +26,32 @@ public class PaymentController {
     }
 
     @PostMapping
-    public ResponseEntity<PaymentResponse> initiate(
+    public ResponseEntity<ApiResponse<PaymentResponse>> initiate(
             Principal principal,
             @Valid @RequestBody PaymentRequest request) {
-        return ResponseEntity.ok(paymentService.initiate(principal, request));
+        return ResponseEntity.ok(ApiResponse.success(paymentService.initiate(principal, request)));
     }
 
     @PostMapping("/{orderId}/retry")
-    public ResponseEntity<PaymentResponse> retry(
+    public ResponseEntity<ApiResponse<PaymentResponse>> retry(
             Principal principal,
             @PathVariable Long orderId,
             @Valid @RequestBody PaymentActionRequest request) {
-        return ResponseEntity.ok(paymentService.retry(principal, orderId, request));
+        return ResponseEntity.ok(ApiResponse.success(paymentService.retry(principal, orderId, request)));
     }
 
     @PostMapping("/{orderId}/refund")
-    public ResponseEntity<PaymentResponse> refund(
+    public ResponseEntity<ApiResponse<PaymentResponse>> refund(
             Principal principal,
             @PathVariable Long orderId,
             @Valid @RequestBody RefundRequest request) {
-        return ResponseEntity.ok(paymentService.refund(principal, orderId, request));
+        return ResponseEntity.ok(ApiResponse.success(paymentService.refund(principal, orderId, request)));
     }
 
     @GetMapping("/{orderId}")
-    public ResponseEntity<PaymentResponse> findByOrderId(
+    public ResponseEntity<ApiResponse<PaymentResponse>> findByOrderId(
             Principal principal,
             @PathVariable Long orderId) {
-        return ResponseEntity.ok(paymentService.findByOrderId(principal, orderId));
+        return ResponseEntity.ok(ApiResponse.success(paymentService.findByOrderId(principal, orderId)));
     }
 }

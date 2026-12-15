@@ -10,6 +10,7 @@ A modular-monolith e-commerce order management platform built incrementally.
 - H2 in-memory database
 - Flyway
 - Spring Data JPA
+- Springdoc OpenAPI / Swagger UI
 - JUnit 5
 - Mockito
 
@@ -26,11 +27,12 @@ The bootstrap phase provides:
 ## Run the Backend
 
 ```powershell
+$env:JWT_SECRET = "replace-with-a-random-secret-at-least-32-characters"
 cd backend
 mvn spring-boot:run
 ```
 
-The application starts at `http://localhost:8080`.
+The default `dev` profile starts the application at `http://localhost:8080`. `JWT_SECRET` is required; do not use the example value outside local development. The H2 console is disabled by default; opt in for local development with `$env:H2_CONSOLE_ENABLED = "true"`.
 
 ## Health Check
 
@@ -42,11 +44,15 @@ Example response:
 
 ```json
 {
-  "status": "UP"
+  "success": true,
+  "timestamp": "2026-03-01T10:00:00Z",
+  "data": {
+    "status": "UP"
+  }
 }
 ```
 
-The H2 console is available at `http://localhost:8080/h2-console`.
+Swagger UI and the OpenAPI document are available in the dev profile at `/swagger-ui.html` and `/v3/api-docs`.
 
 ## Product APIs
 
@@ -67,7 +73,7 @@ Example:
 GET /api/products/search?name=laptop&minPrice=500&maxPrice=1500&page=0&size=10&sortBy=price&sortDirection=asc
 ```
 
-The response contains a `content` array and pagination metadata (`page`, `size`, `totalElements`, `totalPages`, `first`, and `last`). The existing `GET /api/products` list endpoint remains unchanged.
+The successful response envelope contains `data.content` and pagination metadata (`data.page`, `data.size`, `data.totalElements`, `data.totalPages`, `data.first`, and `data.last`). The existing `GET /api/products` list endpoint remains available.
 
 Create example:
 
@@ -93,8 +99,8 @@ Validation rules:
 | Method | Endpoint | Description |
 |---|---|---|
 | POST | `/api/users/register` | Register a customer |
-| GET | `/api/users/{id}` | Get a user |
-| GET | `/api/users` | List all users |
+| GET | `/api/users/{id}` | Get the authenticated user's own record |
+| GET | `/api/users` | List users (ADMIN only) |
 
 Registration example:
 
@@ -116,9 +122,9 @@ Email addresses are normalized to lowercase and must be unique. New users receiv
 |---|---|---|
 | POST | `/api/auth/register` | Public |
 | POST | `/api/auth/login` | Public |
-| POST | `/api/products` | Bearer token required |
-| PUT | `/api/products/{id}` | Bearer token required |
-| DELETE | `/api/products/{id}` | Bearer token required |
+| POST | `/api/products` | ADMIN bearer token required |
+| PUT | `/api/products/{id}` | ADMIN bearer token required |
+| DELETE | `/api/products/{id}` | ADMIN bearer token required |
 | GET | `/api/products/**` | Public |
 
 Login example:
@@ -137,6 +143,7 @@ Authorization: Bearer <token>
 ```
 
 Tokens expire after 60 minutes by default. Configure `JWT_SECRET` and `JWT_EXPIRATION_MINUTES` for the environment.
+Public registration always creates a `CUSTOMER`; an administrator must be provisioned through a trusted operator-only process. There is intentionally no public admin-registration path.
 
 ## Cart APIs
 
@@ -187,15 +194,15 @@ Status values:
 - `DELIVERED`
 - `CANCELLED`
 
-Status update example:
+Customers can cancel only a pending order; administrator status changes follow the permitted order lifecycle. Cancelled and delivered orders are terminal. Customer cancellation example:
 
 ```json
 {
-  "status": "CONFIRMED"
+  "status": "CANCELLED"
 }
 ```
 
-Checkout is transactional. It snapshots cart items into order items, clears the cart, and leaves the order in `PENDING` status.
+Checkout is transactional. It snapshots cart items into order items, clears the cart, and leaves the order in `PENDING` status. Customers can update only their own pending orders by cancelling them; administrators can advance eligible statuses on any order.
 
 ## Inventory Rules
 
@@ -252,11 +259,18 @@ mvn test
 
 ## Environment Variables
 
-Copy `.env.example` if needed and configure the local environment. Spring environment variables can be exported in PowerShell:
+`.env.example` documents local values but Spring Boot does not load it automatically. Export required values in PowerShell:
 
 ```powershell
 $env:SERVER_PORT="8080"
 $env:DB_URL="jdbc:h2:mem:ecommerce;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE"
 $env:DB_USERNAME="sa"
 $env:DB_PASSWORD=""
+$env:JWT_SECRET="replace-with-a-random-secret-at-least-32-characters"
 ```
+
+The backend uses `dev` by default, `test` for Maven tests, and `prod` when explicitly activated. The `prod` profile requires `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `DB_DRIVER_CLASS_NAME`, and `JWT_SECRET`; it disables the H2 console and Swagger. Only the H2 JDBC driver is currently included, so add and configure a production database driver before deployment.
+
+All JSON success responses use `{ "success": true, "timestamp": "...", "data": ... }`. Error responses retain the existing `{ "timestamp", "status", "error", "message", "fieldErrors" }` shape. Successful deletes remain `204 No Content`.
+
+See [docs/architecture.md](docs/architecture.md), [docs/api-documentation.md](docs/api-documentation.md), [docs/interview-questions.md](docs/interview-questions.md), and [docs/learning-notes.md](docs/learning-notes.md) for the production-readiness design and API details.

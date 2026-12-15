@@ -1,25 +1,25 @@
 package com.pradeep.ecommerce.exception;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.Map;
 
 public class ApiError {
 
-    private final LocalDateTime timestamp;
+    private final Instant timestamp;
     private final int status;
     private final String error;
     private final String message;
     private final Map<String, String> fieldErrors;
 
     public ApiError(int status, String error, String message, Map<String, String> fieldErrors) {
-        this.timestamp = LocalDateTime.now();
+        this.timestamp = Instant.now();
         this.status = status;
         this.error = error;
         this.message = message;
         this.fieldErrors = fieldErrors;
     }
 
-    public LocalDateTime getTimestamp() {
+    public Instant getTimestamp() {
         return timestamp;
     }
 

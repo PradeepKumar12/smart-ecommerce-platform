@@ -6,6 +6,8 @@ import java.util.List;
 
 import javax.validation.Valid;
 
+import com.pradeep.ecommerce.common.ApiResponse;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -28,18 +30,20 @@ public class ProductController {
     }
 
     @PostMapping
-    public ResponseEntity<ProductResponse> create(@Valid @RequestBody ProductRequest request) {
+    @SecurityRequirement(name = "bearerAuth")
+    public ResponseEntity<ApiResponse<ProductResponse>> create(@Valid @RequestBody ProductRequest request) {
         ProductResponse response = productService.create(request);
-        return ResponseEntity.created(URI.create("/api/products/" + response.getId())).body(response);
+        return ResponseEntity.created(URI.create("/api/products/" + response.getId()))
+                .body(ApiResponse.success(response));
     }
 
     @GetMapping
-    public ResponseEntity<List<ProductResponse>> findAll() {
-        return ResponseEntity.ok(productService.findAll());
+    public ResponseEntity<ApiResponse<List<ProductResponse>>> findAll() {
+        return ResponseEntity.ok(ApiResponse.success(productService.findAll()));
     }
 
     @GetMapping("/search")
-    public ResponseEntity<ProductSearchResponse> search(
+    public ResponseEntity<ApiResponse<ProductSearchResponse>> search(
             @RequestParam(required = false) String name,
             @RequestParam(required = false) BigDecimal minPrice,
             @RequestParam(required = false) BigDecimal maxPrice,
@@ -47,22 +51,24 @@ public class ProductController {
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(defaultValue = "name") String sortBy,
             @RequestParam(defaultValue = "asc") String sortDirection) {
-        return ResponseEntity.ok(productService.search(
-                name, minPrice, maxPrice, page, size, sortBy, sortDirection));
+        return ResponseEntity.ok(ApiResponse.success(productService.search(
+                name, minPrice, maxPrice, page, size, sortBy, sortDirection)));
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<ProductResponse> findById(@PathVariable Long id) {
-        return ResponseEntity.ok(productService.findById(id));
+    public ResponseEntity<ApiResponse<ProductResponse>> findById(@PathVariable Long id) {
+        return ResponseEntity.ok(ApiResponse.success(productService.findById(id)));
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<ProductResponse> update(@PathVariable Long id,
-                                                   @Valid @RequestBody ProductRequest request) {
-        return ResponseEntity.ok(productService.update(id, request));
+    @SecurityRequirement(name = "bearerAuth")
+    public ResponseEntity<ApiResponse<ProductResponse>> update(@PathVariable Long id,
+                                                                @Valid @RequestBody ProductRequest request) {
+        return ResponseEntity.ok(ApiResponse.success(productService.update(id, request)));
     }
 
     @DeleteMapping("/{id}")
+    @SecurityRequirement(name = "bearerAuth")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
         productService.delete(id);
         return ResponseEntity.noContent().build();

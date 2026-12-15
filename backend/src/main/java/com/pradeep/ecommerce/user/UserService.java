@@ -40,8 +40,8 @@ public class UserService {
         return userMapper.toResponse(userRepository.save(user));
     }
 
-    public UserResponse findById(Long id) {
-        User user = userRepository.findById(id)
+    public UserResponse findById(Long id, String email) {
+        User user = userRepository.findByIdAndEmailIgnoreCase(id, email)
                 .orElseThrow(() -> new UserNotFoundException(id));
         return userMapper.toResponse(user);
     }

@@ -1,10 +1,13 @@
 package com.pradeep.ecommerce.user;
 
 import java.net.URI;
+import java.security.Principal;
 import java.util.List;
 
 import javax.validation.Valid;
 
+import com.pradeep.ecommerce.common.ApiResponse;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -24,18 +27,21 @@ public class UserController {
     }
 
     @PostMapping("/register")
-    public ResponseEntity<UserResponse> register(@Valid @RequestBody RegisterUserRequest request) {
+    public ResponseEntity<ApiResponse<UserResponse>> register(@Valid @RequestBody RegisterUserRequest request) {
         UserResponse response = userService.register(request);
-        return ResponseEntity.created(URI.create("/api/users/" + response.getId())).body(response);
+        return ResponseEntity.created(URI.create("/api/users/" + response.getId()))
+                .body(ApiResponse.success(response));
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<UserResponse> findById(@PathVariable Long id) {
-        return ResponseEntity.ok(userService.findById(id));
+    @SecurityRequirement(name = "bearerAuth")
+    public ResponseEntity<ApiResponse<UserResponse>> findById(Principal principal, @PathVariable Long id) {
+        return ResponseEntity.ok(ApiResponse.success(userService.findById(id, principal.getName())));
     }
 
     @GetMapping
-    public ResponseEntity<List<UserResponse>> findAll() {
-        return ResponseEntity.ok(userService.findAll());
+    @SecurityRequirement(name = "bearerAuth")
+    public ResponseEntity<ApiResponse<List<UserResponse>>> findAll() {
+        return ResponseEntity.ok(ApiResponse.success(userService.findAll()));
     }
 }

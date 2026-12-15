@@ -51,8 +51,9 @@ class ProductControllerTest {
                         .content("{\"name\":\"Laptop\",\"description\":\"Office laptop\","
                                 + "\"price\":999.99,\"stockQuantity\":10}"))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.id").value(1L))
-                .andExpect(jsonPath("$.name").value("Laptop"));
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.id").value(1L))
+                .andExpect(jsonPath("$.data.name").value("Laptop"));
     }
 
     @Test
@@ -64,6 +65,15 @@ class ProductControllerTest {
                 .andExpect(jsonPath("$.fieldErrors.name").exists())
                 .andExpect(jsonPath("$.fieldErrors.price").exists())
                 .andExpect(jsonPath("$.fieldErrors.stockQuantity").exists());
+    }
+
+    @Test
+    void createRejectsPricesWithMoreThanTwoFractionalDigits() throws Exception {
+        mockMvc.perform(post("/api/products")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Laptop\",\"price\":1.001,\"stockQuantity\":1}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.price").exists());
     }
 
     @Test
@@ -94,13 +104,14 @@ class ProductControllerTest {
                         .param("sortBy", "price")
                         .param("sortDirection", "desc"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.content[0].name").value("Laptop Pro"))
-                .andExpect(jsonPath("$.page").value(1))
-                .andExpect(jsonPath("$.size").value(5))
-                .andExpect(jsonPath("$.totalElements").value(6))
-                .andExpect(jsonPath("$.totalPages").value(2))
-                .andExpect(jsonPath("$.first").value(false))
-                .andExpect(jsonPath("$.last").value(true));
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.content[0].name").value("Laptop Pro"))
+                .andExpect(jsonPath("$.data.page").value(1))
+                .andExpect(jsonPath("$.data.size").value(5))
+                .andExpect(jsonPath("$.data.totalElements").value(6))
+                .andExpect(jsonPath("$.data.totalPages").value(2))
+                .andExpect(jsonPath("$.data.first").value(false))
+                .andExpect(jsonPath("$.data.last").value(true));
 
         verify(productService).search("Laptop", new BigDecimal("500"), new BigDecimal("1500"),
                 1, 5, "price", "desc");
@@ -122,6 +133,13 @@ class ProductControllerTest {
     }
 
     @Test
+    void searchRejectsNonNumericPageParameter() throws Exception {
+        mockMvc.perform(get("/api/products/search").param("page", "invalid"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.page").value("Invalid value"));
+    }
+
+    @Test
     void updateReturnsUpdatedProduct() throws Exception {
         ProductResponse response = new ProductResponse(
                 1L, "Laptop Pro", "Updated", new BigDecimal("1099.99"), 8,
@@ -133,6 +151,7 @@ class ProductControllerTest {
                         .content("{\"name\":\"Laptop Pro\",\"description\":\"Updated\","
                                 + "\"price\":1099.99,\"stockQuantity\":8}"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.name").value("Laptop Pro"));
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.name").value("Laptop Pro"));
     }
 }

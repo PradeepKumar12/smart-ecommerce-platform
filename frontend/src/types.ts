@@ -90,3 +90,9 @@ export interface ApiErrorResponse {
   message?: string
   fieldErrors?: Record<string, string>
 }
+
+export interface ApiSuccessResponse<T> {
+  success: true
+  timestamp: string
+  data: T
+}

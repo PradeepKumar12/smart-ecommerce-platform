@@ -3,6 +3,7 @@ package com.pradeep.ecommerce.product;
 import java.math.BigDecimal;
 
 import javax.validation.constraints.DecimalMin;
+import javax.validation.constraints.Digits;
 import javax.validation.constraints.Min;
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.NotNull;
@@ -19,6 +20,7 @@ public class ProductRequest {
 
     @NotNull(message = "Price is required")
     @DecimalMin(value = "0.00", inclusive = true, message = "Price must be zero or greater")
+    @Digits(integer = 17, fraction = 2, message = "Price must have at most 2 decimal places")
     private BigDecimal price;
 
     @NotNull(message = "Stock quantity is required")

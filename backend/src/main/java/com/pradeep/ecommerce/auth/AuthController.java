@@ -4,6 +4,7 @@ import java.net.URI;
 
 import javax.validation.Valid;
 
+import com.pradeep.ecommerce.common.ApiResponse;
 import com.pradeep.ecommerce.user.RegisterUserRequest;
 import com.pradeep.ecommerce.user.UserResponse;
 import org.springframework.http.ResponseEntity;
@@ -23,13 +24,14 @@ public class AuthController {
     }
 
     @PostMapping("/register")
-    public ResponseEntity<UserResponse> register(@Valid @RequestBody RegisterUserRequest request) {
+    public ResponseEntity<ApiResponse<UserResponse>> register(@Valid @RequestBody RegisterUserRequest request) {
         UserResponse response = authService.register(request);
-        return ResponseEntity.created(URI.create("/api/users/" + response.getId())).body(response);
+        return ResponseEntity.created(URI.create("/api/users/" + response.getId()))
+                .body(ApiResponse.success(response));
     }
 
     @PostMapping("/login")
-    public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
-        return ResponseEntity.ok(authService.login(request));
+    public ResponseEntity<ApiResponse<AuthResponse>> login(@Valid @RequestBody LoginRequest request) {
+        return ResponseEntity.ok(ApiResponse.success(authService.login(request)));
     }
 }

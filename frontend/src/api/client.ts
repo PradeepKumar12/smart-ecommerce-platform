@@ -1,5 +1,5 @@
 import axios from 'axios'
-import type { ApiErrorResponse } from '../types'
+import type { ApiErrorResponse, ApiSuccessResponse } from '../types'
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || '/api',
@@ -17,7 +17,10 @@ api.interceptors.request.use((config) => {
 })
 
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    response.data = unwrapApiResponse(response.data)
+    return response
+  },
   (error: unknown) => {
     if (
       axios.isAxiosError<ApiErrorResponse>(error) &&
@@ -32,6 +35,24 @@ api.interceptors.response.use(
     return Promise.reject(error)
   },
 )
+
+export function unwrapApiResponse(value: unknown): unknown {
+  if (isApiSuccessResponse(value)) {
+    return value.data
+  }
+  return value
+}
+
+function isApiSuccessResponse(value: unknown): value is ApiSuccessResponse<unknown> {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'success' in value &&
+    value.success === true &&
+    'data' in value &&
+    'timestamp' in value
+  )
+}
 
 export function getErrorMessage(error: unknown, fallback: string): string {
   if (axios.isAxiosError<ApiErrorResponse>(error)) {

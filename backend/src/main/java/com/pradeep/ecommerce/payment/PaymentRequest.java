@@ -3,10 +3,12 @@ package com.pradeep.ecommerce.payment;
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.NotNull;
 import javax.validation.constraints.Pattern;
+import javax.validation.constraints.Positive;
 
 public class PaymentRequest {
 
     @NotNull(message = "Order id is required")
+    @Positive(message = "Order id must be greater than zero")
     private Long orderId;
 
     @NotBlank(message = "Idempotency key is required")

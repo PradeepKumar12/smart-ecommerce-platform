@@ -22,7 +22,10 @@ public class JwtService {
     public JwtService(@Value("${app.jwt.secret}") String secret,
                       @Value("${app.jwt.expiration-minutes:60}") long expirationMinutes) {
         this.signingKey = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
-        this.expirationMillis = expirationMinutes * 60 * 1000;
+        if (expirationMinutes <= 0) {
+            throw new IllegalArgumentException("JWT expiration must be greater than zero minutes");
+        }
+        this.expirationMillis = Math.multiplyExact(expirationMinutes, 60_000L);
     }
 
     public String generateToken(User user) {

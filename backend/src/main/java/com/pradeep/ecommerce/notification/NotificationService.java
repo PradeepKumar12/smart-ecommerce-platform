@@ -14,26 +14,21 @@ public class NotificationService {
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onOrderConfirmation(OrderConfirmationEvent event) {
         LOGGER.info(
-                "SIMULATED EMAIL to={} subject=\"Order confirmation\" body=\"Order {} created; total {}\"",
-                event.getRecipientEmail(),
-                event.getOrderId(),
-                event.getTotalAmount());
+                "SIMULATED EMAIL event=order_confirmation orderId={}",
+                event.getOrderId());
     }
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onPaymentSuccess(PaymentSuccessEvent event) {
         LOGGER.info(
-                "SIMULATED EMAIL to={} subject=\"Payment successful\" body=\"Payment for order {} succeeded; amount {}\"",
-                event.getRecipientEmail(),
-                event.getOrderId(),
-                event.getAmount());
+                "SIMULATED EMAIL event=payment_success orderId={}",
+                event.getOrderId());
     }
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onOrderStatusChanged(OrderStatusChangedEvent event) {
         LOGGER.info(
-                "SIMULATED EMAIL to={} subject=\"Order status update\" body=\"Order {} status changed from {} to {}\"",
-                event.getRecipientEmail(),
+                "SIMULATED EMAIL event=order_status_changed orderId={} from={} to={}",
                 event.getOrderId(),
                 event.getPreviousStatus(),
                 event.getNewStatus());

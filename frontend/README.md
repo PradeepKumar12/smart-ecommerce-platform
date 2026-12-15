@@ -22,6 +22,7 @@ Vite serves the frontend on `http://localhost:5173` and proxies `/api` requests 
 - Orders: view the authenticated account's order history.
 
 JWTs are kept in tab-scoped `sessionStorage` and attached to protected API requests. Cart and order pages require authentication.
+The shared Axios client unwraps successful `{ success, timestamp, data }` API envelopes; error bodies retain their server-provided shape.
 
 ## Validate
 

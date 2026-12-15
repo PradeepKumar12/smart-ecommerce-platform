@@ -8,6 +8,7 @@ import com.pradeep.ecommerce.cart.Cart;
 import com.pradeep.ecommerce.cart.CartItem;
 import com.pradeep.ecommerce.cart.CartRepository;
 import com.pradeep.ecommerce.exception.EmptyCartException;
+import com.pradeep.ecommerce.exception.InvalidOrderStatusTransitionException;
 import com.pradeep.ecommerce.exception.OrderNotFoundException;
 import com.pradeep.ecommerce.exception.UserNotFoundException;
 import com.pradeep.ecommerce.inventory.InventoryService;
@@ -84,10 +85,21 @@ public class OrderService {
     @Transactional
     public OrderResponse updateStatus(Principal principal, Long orderId,
                                       OrderStatusRequest request) {
+        return updateStatus(principal, orderId, request, false);
+    }
+
+    @Transactional
+    public OrderResponse updateStatus(Principal principal, Long orderId,
+                                      OrderStatusRequest request, boolean administrator) {
         User user = getUser(principal);
-        Order order = orderRepository.findByIdAndUserId(orderId, user.getId())
+        Order order = (administrator
+                ? orderRepository.findById(orderId)
+                : orderRepository.findByIdAndUserId(orderId, user.getId()))
                 .orElseThrow(() -> new OrderNotFoundException(orderId));
         OrderStatus previousStatus = order.getStatus();
+        if (!isStatusTransitionAllowed(previousStatus, request.getStatus(), administrator)) {
+            throw new InvalidOrderStatusTransitionException(previousStatus, request.getStatus());
+        }
         if (previousStatus != OrderStatus.CANCELLED
                 && request.getStatus() == OrderStatus.CANCELLED) {
             for (com.pradeep.ecommerce.order.OrderItem item : order.getItems()) {
@@ -104,6 +116,23 @@ public class OrderService {
                     request.getStatus()));
         }
         return new OrderResponse(saved);
+    }
+
+    private boolean isStatusTransitionAllowed(OrderStatus current, OrderStatus requested,
+                                              boolean administrator) {
+        if (current == requested) {
+            return true;
+        }
+        if (requested == OrderStatus.CANCELLED) {
+            return current == OrderStatus.PENDING
+                    || (administrator && current == OrderStatus.CONFIRMED);
+        }
+        if (!administrator) {
+            return false;
+        }
+        return (current == OrderStatus.PENDING && requested == OrderStatus.CONFIRMED)
+                || (current == OrderStatus.CONFIRMED && requested == OrderStatus.SHIPPED)
+                || (current == OrderStatus.SHIPPED && requested == OrderStatus.DELIVERED);
     }
 
     private User getUser(Principal principal) {
