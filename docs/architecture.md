@@ -64,7 +64,7 @@ Flyway V8 creates `inventory_movements` and records an opening balance for exist
 
 Flyway V9 replaces globally unique payment keys with uniqueness per order and adds a nullable failure reason. Payment operations lock the order before checking replay and transitions. Payment success and order confirmation commit together. Refunds are append-only records referencing the order and copying the successful amount; reporting must account for both the original success and refund. Existing success records with pending orders are not reconciled automatically. V9's MySQL branch has not been verified on MySQL.
 
-Payment success, failure and refund events are published within the transaction. Existing success notifications run after commit; failure and refund listeners are deferred. Application events are in-process and are not a durable outbox.
+Flyway V10 creates `notifications` with type, recipient, subject, body and creation time. Checkout, order-status, payment-success and refund events are handled after business commit; each listener writes its simulated message in a separate transaction. Failures are logged without message contents or recipient and cannot roll back business data. Payment-failure events have no listener. Events are in-process, with no durable outbox or retry, so notifications can be lost after a crash or write failure. Existing events are not backfilled. Records contain recipient addresses and require an appropriate access and retention policy. The V10 MySQL branch has not been verified on MySQL.
 
 ## Production limitations and follow-up
 

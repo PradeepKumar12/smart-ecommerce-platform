@@ -53,3 +53,9 @@
 
 18. **Why handle notifications after transaction commit?**
     A rolled-back payment must not trigger a successful notification; an outbox is needed for durable delivery.
+
+19. **Why does an after-commit notification write use a new transaction?**
+    The original transaction has already committed, so the notification needs its own commit boundary.
+
+20. **What happens when notification persistence fails?**
+    The failure is logged, but the committed order or payment is not rolled back; the notification is not retried.

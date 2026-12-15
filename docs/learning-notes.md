@@ -18,3 +18,4 @@
 - Scope idempotency keys to the resource and lock that resource before checking a replay or creating a payment; retain the original result when later operations occur.
 - Append-only refund records preserve the successful attempt for audit, but financial reports must subtract refunds to avoid overstating revenue.
 - Transactional event listeners can defer notifications until commit, but in-process events are not durable across process failures.
+- After-commit database writes need a separate transaction; isolating write failures preserves the already committed business operation while requiring explicit error monitoring.

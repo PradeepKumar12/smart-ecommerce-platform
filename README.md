@@ -243,7 +243,9 @@ Flyway V9 scopes key uniqueness to the order and adds failure reasons. Payment a
 
 ## Notifications
 
-Order checkout, payment success, payment failure, payment refund, and order status changes publish Spring application events. The existing `NotificationService` handles checkout, success, and order status events after commit and logs simulated email messages locally. Failure and refund notification handlers are deferred to Phase 9. No email provider or external service is contacted.
+Order checkout, payment success, payment failure, payment refund, and order status changes publish Spring application events. After commit, order confirmation, payment success, order status and refund listeners record simulated emails in the `notifications` table created by Flyway V10. Each record contains its type, recipient, subject, body and creation time; there is no notification API and no SMTP or external provider. Payment-failure events currently have no notification handler.
+
+Notification writes run in a separate transaction. A failure is logged without recipient or message contents and does not undo the order or payment. These in-process events are not durable: a process crash after business commit or a notification write failure can lose a notification; there is no automatic retry. Notification records contain recipient addresses and should be protected and retained according to the deployment's data policy. Existing events are not backfilled.
 
 ## React Frontend
 
