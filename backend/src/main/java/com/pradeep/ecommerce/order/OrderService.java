@@ -11,8 +11,11 @@ import com.pradeep.ecommerce.exception.EmptyCartException;
 import com.pradeep.ecommerce.exception.OrderNotFoundException;
 import com.pradeep.ecommerce.exception.UserNotFoundException;
 import com.pradeep.ecommerce.inventory.InventoryService;
+import com.pradeep.ecommerce.notification.OrderConfirmationEvent;
+import com.pradeep.ecommerce.notification.OrderStatusChangedEvent;
 import com.pradeep.ecommerce.user.User;
 import com.pradeep.ecommerce.user.UserRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,13 +27,16 @@ public class OrderService {
     private final CartRepository cartRepository;
     private final UserRepository userRepository;
     private final InventoryService inventoryService;
+    private final ApplicationEventPublisher eventPublisher;
 
     public OrderService(OrderRepository orderRepository, CartRepository cartRepository,
-                        UserRepository userRepository, InventoryService inventoryService) {
+                        UserRepository userRepository, InventoryService inventoryService,
+                        ApplicationEventPublisher eventPublisher) {
         this.orderRepository = orderRepository;
         this.cartRepository = cartRepository;
         this.userRepository = userRepository;
         this.inventoryService = inventoryService;
+        this.eventPublisher = eventPublisher;
     }
 
     @Transactional
@@ -51,6 +57,10 @@ public class OrderService {
                     cartItem.getQuantity()));
         }
         Order saved = orderRepository.save(order);
+        eventPublisher.publishEvent(new OrderConfirmationEvent(
+                saved.getId(),
+                user.getEmail(),
+                saved.getTotalAmount()));
 
         cart.getItems().clear();
         cartRepository.save(cart);
@@ -77,14 +87,23 @@ public class OrderService {
         User user = getUser(principal);
         Order order = orderRepository.findByIdAndUserId(orderId, user.getId())
                 .orElseThrow(() -> new OrderNotFoundException(orderId));
-        if (order.getStatus() != OrderStatus.CANCELLED
+        OrderStatus previousStatus = order.getStatus();
+        if (previousStatus != OrderStatus.CANCELLED
                 && request.getStatus() == OrderStatus.CANCELLED) {
             for (com.pradeep.ecommerce.order.OrderItem item : order.getItems()) {
                 inventoryService.restore(item.getProductId(), item.getQuantity());
             }
         }
         order.setStatus(request.getStatus());
-        return new OrderResponse(orderRepository.save(order));
+        Order saved = orderRepository.save(order);
+        if (previousStatus != request.getStatus()) {
+            eventPublisher.publishEvent(new OrderStatusChangedEvent(
+                    saved.getId(),
+                    user.getEmail(),
+                    previousStatus,
+                    request.getStatus()));
+        }
+        return new OrderResponse(saved);
     }
 
     private User getUser(Principal principal) {

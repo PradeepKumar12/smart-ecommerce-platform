@@ -227,6 +227,10 @@ Initiate example:
 
 Set `simulationMode` to `FAILED` to simulate a decline. Retry accepts a new key and simulation mode; refund accepts a new idempotency key. Reusing an idempotency key for the same operation returns the original payment result, while using it for another order or operation returns HTTP 409.
 
+## Notifications
+
+Order checkout, successful payment, and order status changes publish Spring application events. `NotificationService` handles these events after the originating transaction commits and logs simulated email messages locally. No email provider or external service is contacted.
+
 ## Test
 
 ```powershell

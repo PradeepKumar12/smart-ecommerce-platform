@@ -20,6 +20,7 @@ import com.pradeep.ecommerce.user.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.context.ApplicationEventPublisher;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -38,13 +39,16 @@ class OrderServiceTest {
     @Mock
     private InventoryService inventoryService;
 
+    @Mock
+    private ApplicationEventPublisher eventPublisher;
+
     private OrderService orderService;
     private Principal principal;
 
     @BeforeEach
     void setUp() {
         orderService = new OrderService(
-                orderRepository, cartRepository, userRepository, inventoryService);
+                orderRepository, cartRepository, userRepository, inventoryService, eventPublisher);
         principal = () -> "pradeep@example.com";
     }
 
@@ -78,6 +82,7 @@ class OrderServiceTest {
     void updateStatusUpdatesOwnedOrder() {
         User user = mock(User.class);
         when(user.getId()).thenReturn(1L);
+        when(user.getEmail()).thenReturn("pradeep@example.com");
         Order order = new Order(user);
         when(userRepository.findByEmailIgnoreCase("pradeep@example.com"))
                 .thenReturn(Optional.of(user));
@@ -91,5 +96,8 @@ class OrderServiceTest {
         assertEquals(OrderStatus.CONFIRMED, order.getStatus());
         assertEquals(OrderStatus.CONFIRMED, response.getStatus());
         verify(orderRepository).save(order);
+        verify(eventPublisher).publishEvent(
+                org.mockito.ArgumentMatchers.any(
+                        com.pradeep.ecommerce.notification.OrderStatusChangedEvent.class));
     }
 }

@@ -22,6 +22,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 
 @ExtendWith(MockitoExtension.class)
 class PaymentServiceTest {
@@ -35,6 +36,9 @@ class PaymentServiceTest {
     @Mock
     private UserRepository userRepository;
 
+    @Mock
+    private ApplicationEventPublisher eventPublisher;
+
     private PaymentService paymentService;
     private Principal principal;
     private User user;
@@ -43,7 +47,8 @@ class PaymentServiceTest {
     @BeforeEach
     void setUp() {
         paymentService = new PaymentService(
-                paymentRepository, orderRepository, userRepository, new PaymentMapper());
+                paymentRepository, orderRepository, userRepository, new PaymentMapper(),
+                eventPublisher);
         principal = () -> "buyer@example.com";
         user = mock(User.class);
         order = mock(Order.class);
@@ -62,6 +67,8 @@ class PaymentServiceTest {
         when(paymentRepository.findFirstByOrder_IdOrderByIdDesc(12L)).thenReturn(Optional.empty());
         when(paymentRepository.save(any(Payment.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
+        when(order.getUser()).thenReturn(user);
+        when(user.getEmail()).thenReturn("buyer@example.com");
         PaymentRequest request = initiateRequest("key-1", SimulationMode.SUCCESS);
 
         PaymentResponse response = paymentService.initiate(principal, request);
@@ -69,6 +76,7 @@ class PaymentServiceTest {
         assertEquals(PaymentStatus.SUCCESS, response.getStatus());
         assertEquals(PaymentOperation.INITIATE, response.getOperation());
         assertEquals(new BigDecimal("25.50"), response.getAmount());
+        verify(eventPublisher).publishEvent(any(com.pradeep.ecommerce.notification.PaymentSuccessEvent.class));
     }
 
     @Test
@@ -96,6 +104,8 @@ class PaymentServiceTest {
         when(paymentRepository.findFirstByOrder_IdOrderByIdDesc(12L))
                 .thenReturn(Optional.of(previous));
         when(order.getTotalAmount()).thenReturn(new BigDecimal("25.50"));
+        when(order.getUser()).thenReturn(user);
+        when(user.getEmail()).thenReturn("buyer@example.com");
         when(previous.getStatus()).thenReturn(PaymentStatus.FAILED);
         when(paymentRepository.save(any(Payment.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
@@ -105,6 +115,7 @@ class PaymentServiceTest {
 
         assertEquals(PaymentStatus.SUCCESS, response.getStatus());
         assertEquals(PaymentOperation.RETRY, response.getOperation());
+        verify(eventPublisher).publishEvent(any(com.pradeep.ecommerce.notification.PaymentSuccessEvent.class));
     }
 
     @Test

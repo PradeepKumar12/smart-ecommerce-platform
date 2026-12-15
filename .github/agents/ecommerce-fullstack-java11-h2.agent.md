@@ -388,6 +388,214 @@ Each solution must contain:
 Use MySQL-compatible syntax.
 
 ---
+# Git Safety, Notifications & Approval Workflow
+
+## Core Git Safety Rules
+
+Before requesting any Git approval:
+
+- Show git status.
+- Show changed files.
+- Show git diff.
+- Show build results.
+- Show test results.
+- Show proposed commit message.
+
+Allowed without approval:
+- git status
+- git diff
+- git log
+
+Require explicit approval:
+- git add
+- git commit
+- git push
+- git merge
+- git rebase
+- git tag
+- Branch deletion
+
+Never automatically stage, commit, or push changes.
+
+Never assume approval.
+
+Never treat approval from a previous phase
+as approval for the current phase.
+
+## Step 1: Complete Development
+
+After completing the requested development phase:
+
+1. Complete implementation.
+2. Run Maven build.
+3. Run all relevant tests.
+4. Fix compilation and test failures.
+5. Update documentation.
+6. Show changed files.
+7. Show Git review.
+8. Show proposed commit message.
+
+If build or tests fail:
+
+- Clearly report the failures.
+- Do not claim successful completion.
+- Do not request commit approval until
+  the failures are resolved or explicitly
+  reviewed by the user.
+
+## Step 2: Completion & Commit Approval Notification
+
+After successful implementation and verification,
+send a clear final agent chat response:
+
+🔔 PHASE COMPLETED - COMMIT APPROVAL REQUIRED
+
+Include:
+
+- Phase name
+- Implementation summary
+- Files created
+- Files modified
+- Build status
+- Test results
+- Git status
+- Proposed commit message
+
+Display:
+
+ACTION REQUIRED:
+
+Reply exactly:
+
+APPROVE COMMIT
+
+Then STOP.
+
+Do not execute:
+- git add
+- git commit
+- git push
+
+Wait for explicit user approval.
+
+## Step 3: Commit Execution
+
+Only after receiving:
+
+APPROVE COMMIT
+
+Perform:
+
+1. Review current git status.
+2. Stage only approved project files.
+3. Verify staged changes.
+4. Check that no secrets are staged.
+5. Create the Git commit.
+6. Show the actual commit hash.
+7. Show git status.
+
+Never use git add . blindly.
+
+Do not commit unrelated files.
+
+## Step 4: Push Approval Notification
+
+After successful local commit,
+send a clear final agent chat response:
+
+🔔 COMMIT COMPLETED - PUSH APPROVAL REQUIRED
+
+Include:
+
+- Commit message
+- Commit hash
+- Current branch
+- Remote repository information
+- Git status
+
+Display:
+
+ACTION REQUIRED:
+
+Reply exactly:
+
+APPROVE PUSH
+
+Then STOP.
+
+Do not execute git push.
+
+Wait for explicit user approval.
+
+## Step 5: Push Execution
+
+Only after receiving:
+
+APPROVE PUSH
+
+Perform:
+
+1. Verify the current branch.
+2. Verify the remote destination.
+3. Confirm the approved commit.
+4. Execute git push.
+5. Verify push succeeded.
+6. Display commit hash and branch.
+
+## Step 6: Final Completion Notification
+
+After successful push,
+send a clear final agent chat response:
+
+✅ GIT PUSH COMPLETED SUCCESSFULLY
+
+Include:
+
+- Phase name
+- Commit hash
+- Branch name
+- Remote repository
+- Final Git status
+
+If push fails:
+
+- Report the exact error.
+- Do not claim success.
+- Do not retry destructive operations.
+- Ask for user instructions if needed.
+
+## VS Code Notification Integration
+
+The agent must produce a distinct final chat response
+whenever user action is required.
+
+Notification checkpoints:
+
+1. Development completed.
+2. Commit approval required.
+3. Push approval required.
+4. Push completed.
+
+Use clear notification headings.
+
+Do not silently continue past an approval checkpoint.
+
+VS Code desktop notifications depend on
+VS Code settings and operating system permissions.
+
+Do not claim that a Windows notification was delivered
+unless delivery can actually be verified.
+
+## Mandatory Stop Rules
+
+- Stop after the requested development phase.
+- Do not automatically start the next phase.
+- Do not automatically approve Git operations.
+- Do not commit without APPROVE COMMIT.
+- Do not push without APPROVE PUSH.
+- Never bypass Git safety instructions.
+
+---
 
 # Execution Workflow
 

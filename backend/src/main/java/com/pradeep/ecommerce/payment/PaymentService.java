@@ -6,10 +6,12 @@ import com.pradeep.ecommerce.exception.OrderNotFoundException;
 import com.pradeep.ecommerce.exception.PaymentConflictException;
 import com.pradeep.ecommerce.exception.PaymentNotFoundException;
 import com.pradeep.ecommerce.exception.UserNotFoundException;
+import com.pradeep.ecommerce.notification.PaymentSuccessEvent;
 import com.pradeep.ecommerce.order.Order;
 import com.pradeep.ecommerce.order.OrderRepository;
 import com.pradeep.ecommerce.user.User;
 import com.pradeep.ecommerce.user.UserRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,15 +23,18 @@ public class PaymentService {
     private final OrderRepository orderRepository;
     private final UserRepository userRepository;
     private final PaymentMapper paymentMapper;
+    private final ApplicationEventPublisher eventPublisher;
 
     public PaymentService(PaymentRepository paymentRepository,
                           OrderRepository orderRepository,
                           UserRepository userRepository,
-                          PaymentMapper paymentMapper) {
+                          PaymentMapper paymentMapper,
+                          ApplicationEventPublisher eventPublisher) {
         this.paymentRepository = paymentRepository;
         this.orderRepository = orderRepository;
         this.userRepository = userRepository;
         this.paymentMapper = paymentMapper;
+        this.eventPublisher = eventPublisher;
     }
 
     @Transactional
@@ -51,7 +56,7 @@ public class PaymentService {
                 PaymentOperation.INITIATE,
                 PaymentStatus.PENDING);
         payment.setStatus(resultFor(request.getSimulationMode()));
-        return paymentMapper.toResponse(paymentRepository.save(payment));
+        return paymentMapper.toResponse(saveAndPublishIfSuccessful(payment, order));
     }
 
     @Transactional
@@ -75,7 +80,7 @@ public class PaymentService {
                 request.getIdempotencyKey(),
                 PaymentOperation.RETRY,
                 resultFor(request.getSimulationMode()));
-        return paymentMapper.toResponse(paymentRepository.save(retry));
+        return paymentMapper.toResponse(saveAndPublishIfSuccessful(retry, order));
     }
 
     @Transactional
@@ -123,6 +128,17 @@ public class PaymentService {
 
     private PaymentStatus resultFor(SimulationMode mode) {
         return mode == SimulationMode.SUCCESS ? PaymentStatus.SUCCESS : PaymentStatus.FAILED;
+    }
+
+    private Payment saveAndPublishIfSuccessful(Payment payment, Order order) {
+        Payment saved = paymentRepository.save(payment);
+        if (saved.getStatus() == PaymentStatus.SUCCESS) {
+            eventPublisher.publishEvent(new PaymentSuccessEvent(
+                    order.getId(),
+                    order.getUser().getEmail(),
+                    saved.getAmount()));
+        }
+        return saved;
     }
 
     private Order getOwnedOrder(Principal principal, Long orderId) {
