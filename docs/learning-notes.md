@@ -14,3 +14,4 @@
 - Cart stock checks are advisory: stock can change before checkout, so only checkout's transactional inventory check can prevent overselling. Merge quantities must be added without integer overflow before comparing against stock.
 - Persisting product names and prices on order items preserves purchase-time history when catalog details later change.
 - A transaction rolls back earlier inventory deductions when checkout fails; locking the order before a status transition prevents concurrent cancellations from restoring stock twice.
+- A conditional SQL update checks and changes stock in one operation, avoiding stale ORM entity state during concurrent checkout. The inventory ledger and stock change commit or roll back together.

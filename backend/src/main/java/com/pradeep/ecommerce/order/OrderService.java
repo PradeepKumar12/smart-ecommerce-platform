@@ -1,6 +1,7 @@
 package com.pradeep.ecommerce.order;
 
 import java.security.Principal;
+import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -48,11 +49,17 @@ public class OrderService {
             throw new EmptyCartException();
         }
 
-        Order order = new Order(user);
-        for (CartItem cartItem : cart.getItems()) {
+        Order order = orderRepository.save(new Order(user));
+        List<CartItem> stockOrder = cart.getItems().stream()
+                .sorted(Comparator.comparing(item -> item.getProduct().getId()))
+                .collect(Collectors.toList());
+        for (CartItem cartItem : stockOrder) {
             inventoryService.deduct(
                     cartItem.getProduct().getId(),
-                    cartItem.getQuantity());
+                    cartItem.getQuantity(),
+                    order.getId());
+        }
+        for (CartItem cartItem : cart.getItems()) {
             order.addItem(new OrderItem(
                     cartItem.getProduct(),
                     cartItem.getQuantity()));
@@ -102,8 +109,11 @@ public class OrderService {
         }
         if (previousStatus != OrderStatus.CANCELLED
                 && request.getStatus() == OrderStatus.CANCELLED) {
-            for (com.pradeep.ecommerce.order.OrderItem item : order.getItems()) {
-                inventoryService.restore(item.getProductId(), item.getQuantity());
+            List<OrderItem> stockOrder = order.getItems().stream()
+                    .sorted(Comparator.comparing(item -> item.getProductId()))
+                    .collect(Collectors.toList());
+            for (OrderItem item : stockOrder) {
+                inventoryService.restore(item.getProductId(), item.getQuantity(), order.getId());
             }
         }
         order.setStatus(request.getStatus());

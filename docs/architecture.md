@@ -60,6 +60,8 @@ Flyway V3 already creates the one-cart-per-user and one-line-per-cart/product co
 
 Flyway V4 creates orders and order items; V7 widens the product-name snapshot. Checkout saves price and name snapshots, deducts stock and clears the cart in one transaction. Order status mutations lock the order row, including when initiated by an administrator, before checking the transition and restoring stock. A cancellation does not automatically refund a payment.
 
+Flyway V8 creates `inventory_movements` and records an opening balance for existing positive stock. Conditional database updates deduct or restore stock atomically, and each successful change writes a movement in the same transaction. Checkout and cancellation process products in ID order to reduce deadlocks. Catalog stock changes lock the product row and record the difference. Product IDs remain in the ledger after product deletion; order-related entries reference the order. The ledger covers changes after V8, not earlier history.
+
 ## Production limitations and follow-up
 
 - H2 remains the only bundled JDBC driver; the `prod` profile is configuration groundwork, not a turnkey production deployment.

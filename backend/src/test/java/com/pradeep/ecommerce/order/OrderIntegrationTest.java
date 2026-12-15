@@ -30,6 +30,7 @@ import com.pradeep.ecommerce.auth.JwtService;
 import com.pradeep.ecommerce.exception.InsufficientStockException;
 import com.pradeep.ecommerce.exception.InvalidOrderStatusTransitionException;
 import com.pradeep.ecommerce.inventory.InventoryService;
+import com.pradeep.ecommerce.inventory.InventoryMovementRepository;
 import com.pradeep.ecommerce.product.Product;
 import com.pradeep.ecommerce.product.ProductRepository;
 import com.pradeep.ecommerce.user.User;
@@ -68,6 +69,8 @@ class OrderIntegrationTest {
     private ObjectMapper objectMapper;
     @Autowired
     private JdbcTemplate jdbcTemplate;
+    @Autowired
+    private InventoryMovementRepository movementRepository;
     @SpyBean
     private InventoryService inventoryService;
 
@@ -150,13 +153,15 @@ class OrderIntegrationTest {
                 return invocation.callRealMethod();
             }
             throw new InsufficientStockException("Unavailable", 0, 1);
-        }).when(inventoryService).deduct(anyLong(), anyInt());
+        }).when(inventoryService).deduct(anyLong(), anyInt(), anyLong());
 
         mockMvc.perform(post("/api/orders/checkout").header("Authorization", bearer(owner)))
                 .andExpect(status().isConflict());
         assertEquals(2, calls.get());
         assertEquals(10, stock(product));
         assertEquals(10, stock(secondProduct));
+        assertEquals(0, movementRepository.findByProductIdOrderByIdAsc(product.getId()).size());
+        assertEquals(0, movementRepository.findByProductIdOrderByIdAsc(secondProduct.getId()).size());
         mockMvc.perform(get("/api/cart").header("Authorization", bearer(owner)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.items.length()").value(2));

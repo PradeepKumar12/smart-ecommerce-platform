@@ -1,6 +1,7 @@
 package com.pradeep.ecommerce.product;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -61,6 +62,15 @@ class ProductMigrationTest {
             assertTrue(result.next());
             assertEquals("X", result.getString("name"));
             assertEquals(0, result.getBigDecimal("price").signum());
+        }
+        try (Connection connection = DriverManager.getConnection(url, "sa", "");
+             Statement statement = connection.createStatement();
+             ResultSet result = statement.executeQuery(
+                     "SELECT quantity_change, reason, order_id FROM inventory_movements")) {
+            assertTrue(result.next());
+            assertEquals(1, result.getInt("quantity_change"));
+            assertEquals("OPENING_BALANCE", result.getString("reason"));
+            assertNull(result.getObject("order_id"));
         }
     }
 }

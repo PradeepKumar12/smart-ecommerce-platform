@@ -78,6 +78,8 @@ An add for an existing product increases its quantity. Positive quantities are r
 
 An owner may change a pending or confirmed order to `CANCELLED`. An administrator may also advance `PENDING` to `CONFIRMED`, `CONFIRMED` to `SHIPPED`, and `SHIPPED` to `DELIVERED`. Other transitions, including a request to repeat the current status, return `409`. Status changes are serialized per order so cancellation restores inventory once. Cancelling an order does not automatically refund a simulated payment.
 
+Checkout's conditional stock update rejects insufficient inventory with `409` and identifies the product. Cancellation also returns `409` if restoring stock would exceed the integer capacity. A transactional inventory ledger records stock changes internally; this phase does not add a movement-history API.
+
 ## Product validation
 
 Product creation and full updates require a name of 2-150 characters after trimming, a positive price with at most two decimal places, and a nonnegative integer stock quantity. Description is optional and limited to 1000 characters. Existing zero-price or one-character-name records remain readable but must satisfy these rules when updated. Flyway V7 widens product fields and the order-item name snapshot without changing earlier migrations.

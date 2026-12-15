@@ -6,6 +6,7 @@ import java.util.stream.Collectors;
 
 import com.pradeep.ecommerce.exception.DuplicateProductException;
 import com.pradeep.ecommerce.exception.ProductNotFoundException;
+import com.pradeep.ecommerce.inventory.InventoryService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -19,10 +20,13 @@ public class ProductService {
 
     private final ProductRepository productRepository;
     private final ProductMapper productMapper;
+    private final InventoryService inventoryService;
 
-    public ProductService(ProductRepository productRepository, ProductMapper productMapper) {
+    public ProductService(ProductRepository productRepository, ProductMapper productMapper,
+                          InventoryService inventoryService) {
         this.productRepository = productRepository;
         this.productMapper = productMapper;
+        this.inventoryService = inventoryService;
     }
 
     @Transactional
@@ -33,7 +37,9 @@ public class ProductService {
         }
 
         Product product = productMapper.toEntity(request);
-        return productMapper.toResponse(productRepository.save(product));
+        Product saved = productRepository.save(product);
+        inventoryService.recordOpeningStock(saved);
+        return productMapper.toResponse(saved);
     }
 
     public List<ProductResponse> findAll() {
@@ -91,7 +97,7 @@ public class ProductService {
 
     @Transactional
     public ProductResponse update(Long id, ProductRequest request) {
-        Product product = productRepository.findById(id)
+        Product product = productRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new ProductNotFoundException(id));
 
         String name = request.getName().trim();
@@ -99,15 +105,17 @@ public class ProductService {
             throw new DuplicateProductException(name);
         }
 
+        int previousStock = product.getStockQuantity();
         productMapper.updateEntity(product, request);
+        inventoryService.recordStockAdjustment(product, previousStock);
         return productMapper.toResponse(productRepository.save(product));
     }
 
     @Transactional
     public void delete(Long id) {
-        if (!productRepository.existsById(id)) {
-            throw new ProductNotFoundException(id);
-        }
-        productRepository.deleteById(id);
+        Product product = productRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new ProductNotFoundException(id));
+        inventoryService.recordProductRemoval(product);
+        productRepository.delete(product);
     }
 }

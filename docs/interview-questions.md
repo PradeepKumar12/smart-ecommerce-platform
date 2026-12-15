@@ -38,3 +38,9 @@
 
 13. **Why lock an order before cancelling it?**
     Concurrent requests must not both observe a cancellable status and restore the same stock twice.
+
+14. **How does a conditional stock update prevent overselling?**
+    The database updates a row only when its current stock is sufficient, making the check and deduction atomic.
+
+15. **Why keep inventory movements in the same transaction as stock changes?**
+    A rollback must remove both the stock update and its audit entry.

@@ -211,10 +211,11 @@ Checkout is transactional. It snapshots product IDs, names, current prices, quan
 
 ## Inventory Rules
 
-- Checkout deducts stock transactionally and under a pessimistic database lock.
+- Checkout uses a conditional atomic database update to deduct stock within the order transaction.
 - Insufficient stock returns HTTP 409 and rolls back checkout.
 - Stock can never become negative.
 - Cancelling an order restores each cancelled order item's quantity exactly once.
+- Flyway V8 creates an inventory movement ledger. Checkout, cancellation, product stock changes, and product removal are recorded transactionally; existing stock is captured as an opening balance. Historical movements before V8 cannot be reconstructed.
 
 ## Payment APIs
 

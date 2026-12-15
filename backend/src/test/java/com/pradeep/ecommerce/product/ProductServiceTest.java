@@ -15,6 +15,7 @@ import java.util.Optional;
 
 import com.pradeep.ecommerce.exception.DuplicateProductException;
 import com.pradeep.ecommerce.exception.ProductNotFoundException;
+import com.pradeep.ecommerce.inventory.InventoryService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -32,11 +33,14 @@ class ProductServiceTest {
     @Mock
     private ProductMapper productMapper;
 
+    @Mock
+    private InventoryService inventoryService;
+
     private ProductService productService;
 
     @BeforeEach
     void setUp() {
-        productService = new ProductService(productRepository, productMapper);
+        productService = new ProductService(productRepository, productMapper, inventoryService);
     }
 
     @Test
@@ -107,7 +111,7 @@ class ProductServiceTest {
     void updateRejectsDuplicateNameUsedByAnotherProduct() {
         ProductRequest request = request("Phone", "Updated", "700.00", 4);
         Product product = new Product("Laptop", "Old", new BigDecimal("500.00"), 2);
-        when(productRepository.findById(1L)).thenReturn(Optional.of(product));
+        when(productRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(product));
         when(productRepository.existsByNameAndIdNot("Phone", 1L)).thenReturn(true);
 
         assertThrows(DuplicateProductException.class, () -> productService.update(1L, request));
@@ -116,10 +120,10 @@ class ProductServiceTest {
 
     @Test
     void deleteRejectsMissingProduct() {
-        when(productRepository.existsById(99L)).thenReturn(false);
+        when(productRepository.findByIdForUpdate(99L)).thenReturn(Optional.empty());
 
         assertThrows(ProductNotFoundException.class, () -> productService.delete(99L));
-        verify(productRepository, never()).deleteById(99L);
+        verify(productRepository, never()).delete(any(Product.class));
     }
 
     private ProductRequest request(String name, String description, String price, int stockQuantity) {
