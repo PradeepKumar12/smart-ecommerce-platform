@@ -1,0 +1,31 @@
+PHASE-1: PROJECT BOOTSTRAP
+
+Inspect the repository.
+
+Create the initial backend setup using:
+
+- Java 11
+- Spring Boot 2.7.x
+- Maven
+- H2 Database
+- Flyway
+
+Create:
+
+- pom.xml
+- application.yml
+- .gitignore
+- .env.example
+- README.md
+- Basic package structure
+
+Add:
+
+- Health Check API
+- Smoke Test
+
+Run available build/tests.
+
+Update documentation.
+
+Stop after bootstrap is complete.

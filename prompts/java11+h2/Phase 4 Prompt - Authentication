@@ -1,0 +1,36 @@
+PHASE-4: AUTHENTICATION
+
+Implement Authentication.
+
+Requirements:
+
+- Spring Security
+- JWT Authentication
+- Login API
+- Token Generation
+- Token Validation
+
+Create:
+
+POST /api/auth/login
+
+POST /api/auth/register
+
+Secure:
+
+- Product Create
+- Product Update
+- Product Delete
+
+Allow:
+
+- GET Product APIs
+
+Add:
+
+- Security Tests
+- Unauthorized Tests
+
+Update documentation.
+
+Stop after Authentication.

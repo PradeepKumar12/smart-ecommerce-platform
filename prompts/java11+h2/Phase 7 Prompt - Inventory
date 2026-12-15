@@ -1,0 +1,23 @@
+PHASE-7: INVENTORY MODULE
+
+Implement Inventory Management.
+
+Features:
+
+- Stock Tracking
+- Stock Deduction
+- Stock Restore
+
+Rules:
+
+- No Negative Stock
+- Prevent Overselling
+
+Add:
+
+- Concurrency Tests
+- Validation
+
+Update documentation.
+
+Stop after Inventory Module.

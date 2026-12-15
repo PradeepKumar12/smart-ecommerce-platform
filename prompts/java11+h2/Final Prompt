@@ -1,0 +1,20 @@
+PROJECT REVIEW
+
+Inspect entire repository.
+
+Review:
+
+- Architecture
+- Security
+- Code Quality
+- SQL
+- Testing Coverage
+- Documentation
+
+Generate:
+
+- Improvement Report
+- Refactoring Suggestions
+- Interview Questions
+
+Do not modify code unless necessary.

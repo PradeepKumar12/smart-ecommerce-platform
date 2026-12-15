@@ -1,0 +1,35 @@
+PHASE-6: ORDER MODULE
+
+Implement Order Management.
+
+Create:
+
+Order
+OrderItem
+
+Features:
+
+- Checkout
+- Order History
+- Order Details
+
+Status:
+
+- PENDING
+- CONFIRMED
+- SHIPPED
+- DELIVERED
+- CANCELLED
+
+Use:
+
+@Transactional
+
+Add:
+
+- Service Tests
+- Integration Tests
+
+Update documentation.
+
+Stop after Order Module.

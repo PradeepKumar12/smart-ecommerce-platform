@@ -1,0 +1,31 @@
+PHASE-8: PAYMENT MODULE
+
+Implement Simulated Payment Module.
+
+Create:
+
+Payment
+
+States:
+
+- PENDING
+- SUCCESS
+- FAILED
+- REFUNDED
+
+Features:
+
+- Initiate Payment
+- Retry Failed Payment
+- Refund Payment
+
+No Real Payment Gateway.
+
+Add:
+
+- Duplicate Request Protection
+- Payment Tests
+
+Update documentation.
+
+Stop after Payment Module.

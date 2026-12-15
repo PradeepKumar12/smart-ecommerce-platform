@@ -1,1 +1,212 @@
-# smart-ecommerce-platform
+# Smart E-Commerce Platform
+
+A modular-monolith e-commerce order management platform built incrementally.
+
+## Technology Stack
+
+- Java 11
+- Spring Boot 2.7.18
+- Maven
+- H2 in-memory database
+- Flyway
+- Spring Data JPA
+- JUnit 5
+- Mockito
+
+## Phase 1 Status
+
+The bootstrap phase provides:
+
+- Spring Boot application startup
+- H2 database configuration
+- Flyway migration setup
+- A health check API
+- A smoke test
+
+## Run the Backend
+
+```powershell
+cd backend
+mvn spring-boot:run
+```
+
+The application starts at `http://localhost:8080`.
+
+## Health Check
+
+```text
+GET /api/health
+```
+
+Example response:
+
+```json
+{
+  "status": "UP"
+}
+```
+
+The H2 console is available at `http://localhost:8080/h2-console`.
+
+## Product APIs
+
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/api/products` | Create a product |
+| GET | `/api/products` | List all products |
+| GET | `/api/products/{id}` | Get a product |
+| PUT | `/api/products/{id}` | Update a product |
+| DELETE | `/api/products/{id}` | Delete a product |
+
+Create example:
+
+```json
+{
+  "name": "Laptop",
+  "description": "Office laptop",
+  "price": 999.99,
+  "stockQuantity": 10
+}
+```
+
+Validation rules:
+
+- Name: required, maximum 100 characters
+- Description: maximum 500 characters
+- Price: required, zero or greater
+- Stock quantity: required, zero or greater
+- Product names must be unique
+
+## User APIs
+
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/api/users/register` | Register a customer |
+| GET | `/api/users/{id}` | Get a user |
+| GET | `/api/users` | List all users |
+
+Registration example:
+
+```json
+{
+  "firstName": "Pradeep",
+  "lastName": "Kumar",
+  "email": "pradeep@example.com",
+  "password": "Password123"
+}
+```
+
+Passwords are hashed with BCrypt. Registration responses never contain password hashes.
+Email addresses are normalized to lowercase and must be unique. New users receive the `CUSTOMER` role.
+
+## Authentication APIs
+
+| Method | Endpoint | Access |
+|---|---|---|
+| POST | `/api/auth/register` | Public |
+| POST | `/api/auth/login` | Public |
+| POST | `/api/products` | Bearer token required |
+| PUT | `/api/products/{id}` | Bearer token required |
+| DELETE | `/api/products/{id}` | Bearer token required |
+| GET | `/api/products/**` | Public |
+
+Login example:
+
+```json
+{
+  "email": "pradeep@example.com",
+  "password": "Password123"
+}
+```
+
+Send the returned token in protected requests:
+
+```text
+Authorization: Bearer <token>
+```
+
+Tokens expire after 60 minutes by default. Configure `JWT_SECRET` and `JWT_EXPIRATION_MINUTES` for the environment.
+
+## Cart APIs
+
+All cart endpoints require a valid Bearer token.
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/cart` | View the authenticated user's cart |
+| POST | `/api/cart/items` | Add or merge a product in the cart |
+| PUT | `/api/cart/items/{productId}` | Update an item's quantity |
+| DELETE | `/api/cart/items/{productId}` | Remove a product from the cart |
+
+Add item example:
+
+```json
+{
+  "productId": 1,
+  "quantity": 2
+}
+```
+
+Update quantity example:
+
+```json
+{
+  "quantity": 3
+}
+```
+
+Cart ownership is derived only from the authenticated user. Product and cart ownership are validated server-side.
+
+## Order APIs
+
+All order endpoints require a valid Bearer token.
+
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/api/orders/checkout` | Convert the authenticated user's cart into an order |
+| GET | `/api/orders` | Get the authenticated user's order history |
+| GET | `/api/orders/{id}` | Get an owned order |
+| PUT | `/api/orders/{id}/status` | Update an owned order status |
+
+Status values:
+
+- `PENDING`
+- `CONFIRMED`
+- `SHIPPED`
+- `DELIVERED`
+- `CANCELLED`
+
+Status update example:
+
+```json
+{
+  "status": "CONFIRMED"
+}
+```
+
+Checkout is transactional. It snapshots cart items into order items, clears the cart, and leaves the order in `PENDING` status.
+
+## Inventory Rules
+
+- Checkout deducts stock transactionally and under a pessimistic database lock.
+- Insufficient stock returns HTTP 409 and rolls back checkout.
+- Stock can never become negative.
+- Cancelling an order restores each cancelled order item's quantity exactly once.
+
+## Test
+
+```powershell
+cd backend
+mvn test
+```
+
+## Environment Variables
+
+Copy `.env.example` if needed and configure the local environment. Spring environment variables can be exported in PowerShell:
+
+```powershell
+$env:SERVER_PORT="8080"
+$env:DB_URL="jdbc:h2:mem:ecommerce;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE"
+$env:DB_USERNAME="sa"
+$env:DB_PASSWORD=""
+```

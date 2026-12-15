@@ -1,0 +1,21 @@
+Start developing my Smart E-Commerce Order Management System.
+
+Follow the instructions in ecommerce-fullstack.agent.md.
+
+Start with Phase 1 only.
+
+Tasks:
+1. Inspect my workspace and installed development tools.
+2. Create the required project structure.
+3. Initialize Java 17 and Spring Boot backend.
+4. Configure MySQL for local development.
+5. Implement Product Management CRUD APIs.
+6. Add validation and exception handling.
+7. Write and execute unit tests.
+8. Fix any errors.
+9. Update README and learning documentation.
+10. Explain the implementation in simple Hinglish.
+
+Do not start the next module until Phase 1 is complete.
+
+Create and modify actual project files.

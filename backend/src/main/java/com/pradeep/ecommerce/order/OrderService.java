@@ -1,0 +1,94 @@
+package com.pradeep.ecommerce.order;
+
+import java.security.Principal;
+import java.util.List;
+import java.util.stream.Collectors;
+
+import com.pradeep.ecommerce.cart.Cart;
+import com.pradeep.ecommerce.cart.CartItem;
+import com.pradeep.ecommerce.cart.CartRepository;
+import com.pradeep.ecommerce.exception.EmptyCartException;
+import com.pradeep.ecommerce.exception.OrderNotFoundException;
+import com.pradeep.ecommerce.exception.UserNotFoundException;
+import com.pradeep.ecommerce.inventory.InventoryService;
+import com.pradeep.ecommerce.user.User;
+import com.pradeep.ecommerce.user.UserRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@Transactional(readOnly = true)
+public class OrderService {
+
+    private final OrderRepository orderRepository;
+    private final CartRepository cartRepository;
+    private final UserRepository userRepository;
+    private final InventoryService inventoryService;
+
+    public OrderService(OrderRepository orderRepository, CartRepository cartRepository,
+                        UserRepository userRepository, InventoryService inventoryService) {
+        this.orderRepository = orderRepository;
+        this.cartRepository = cartRepository;
+        this.userRepository = userRepository;
+        this.inventoryService = inventoryService;
+    }
+
+    @Transactional
+    public OrderResponse checkout(Principal principal) {
+        User user = getUser(principal);
+        Cart cart = cartRepository.findByUserId(user.getId()).orElse(null);
+        if (cart == null || cart.getItems().isEmpty()) {
+            throw new EmptyCartException();
+        }
+
+        Order order = new Order(user);
+        for (CartItem cartItem : cart.getItems()) {
+            inventoryService.deduct(
+                    cartItem.getProduct().getId(),
+                    cartItem.getQuantity());
+            order.addItem(new OrderItem(
+                    cartItem.getProduct(),
+                    cartItem.getQuantity()));
+        }
+        Order saved = orderRepository.save(order);
+
+        cart.getItems().clear();
+        cartRepository.save(cart);
+        return new OrderResponse(saved);
+    }
+
+    public List<OrderResponse> findHistory(Principal principal) {
+        User user = getUser(principal);
+        return orderRepository.findByUserIdOrderByCreatedAtDesc(user.getId()).stream()
+                .map(OrderResponse::new)
+                .collect(Collectors.toList());
+    }
+
+    public OrderResponse findById(Principal principal, Long orderId) {
+        User user = getUser(principal);
+        Order order = orderRepository.findByIdAndUserId(orderId, user.getId())
+                .orElseThrow(() -> new OrderNotFoundException(orderId));
+        return new OrderResponse(order);
+    }
+
+    @Transactional
+    public OrderResponse updateStatus(Principal principal, Long orderId,
+                                      OrderStatusRequest request) {
+        User user = getUser(principal);
+        Order order = orderRepository.findByIdAndUserId(orderId, user.getId())
+                .orElseThrow(() -> new OrderNotFoundException(orderId));
+        if (order.getStatus() != OrderStatus.CANCELLED
+                && request.getStatus() == OrderStatus.CANCELLED) {
+            for (com.pradeep.ecommerce.order.OrderItem item : order.getItems()) {
+                inventoryService.restore(item.getProductId(), item.getQuantity());
+            }
+        }
+        order.setStatus(request.getStatus());
+        return new OrderResponse(orderRepository.save(order));
+    }
+
+    private User getUser(Principal principal) {
+        return userRepository.findByEmailIgnoreCase(principal.getName())
+                .orElseThrow(() -> new UserNotFoundException(principal.getName()));
+    }
+}

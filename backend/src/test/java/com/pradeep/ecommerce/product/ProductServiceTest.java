@@ -1,0 +1,100 @@
+package com.pradeep.ecommerce.product;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.Optional;
+
+import com.pradeep.ecommerce.exception.DuplicateProductException;
+import com.pradeep.ecommerce.exception.ProductNotFoundException;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+@ExtendWith(MockitoExtension.class)
+class ProductServiceTest {
+
+    @Mock
+    private ProductRepository productRepository;
+
+    @Mock
+    private ProductMapper productMapper;
+
+    private ProductService productService;
+
+    @BeforeEach
+    void setUp() {
+        productService = new ProductService(productRepository, productMapper);
+    }
+
+    @Test
+    void createReturnsProductResponse() {
+        ProductRequest request = request("Laptop", "Office laptop", "999.99", 10);
+        Product product = new Product("Laptop", "Office laptop", new BigDecimal("999.99"), 10);
+        ProductResponse response = new ProductResponse(
+                1L, "Laptop", "Office laptop", new BigDecimal("999.99"), 10,
+                LocalDateTime.now(), LocalDateTime.now());
+
+        when(productRepository.existsByName("Laptop")).thenReturn(false);
+        when(productMapper.toEntity(request)).thenReturn(product);
+        when(productRepository.save(product)).thenReturn(product);
+        when(productMapper.toResponse(product)).thenReturn(response);
+
+        ProductResponse result = productService.create(request);
+
+        assertEquals(1L, result.getId());
+        assertEquals("Laptop", result.getName());
+    }
+
+    @Test
+    void createRejectsDuplicateName() {
+        ProductRequest request = request("Laptop", "Another laptop", "500.00", 5);
+        when(productRepository.existsByName("Laptop")).thenReturn(true);
+
+        assertThrows(DuplicateProductException.class, () -> productService.create(request));
+        verify(productRepository, never()).save(any(Product.class));
+    }
+
+    @Test
+    void findByIdReturnsNotFoundException() {
+        when(productRepository.findById(99L)).thenReturn(Optional.empty());
+
+        assertThrows(ProductNotFoundException.class, () -> productService.findById(99L));
+    }
+
+    @Test
+    void updateRejectsDuplicateNameUsedByAnotherProduct() {
+        ProductRequest request = request("Phone", "Updated", "700.00", 4);
+        Product product = new Product("Laptop", "Old", new BigDecimal("500.00"), 2);
+        when(productRepository.findById(1L)).thenReturn(Optional.of(product));
+        when(productRepository.existsByNameAndIdNot("Phone", 1L)).thenReturn(true);
+
+        assertThrows(DuplicateProductException.class, () -> productService.update(1L, request));
+        verify(productRepository, never()).save(any(Product.class));
+    }
+
+    @Test
+    void deleteRejectsMissingProduct() {
+        when(productRepository.existsById(99L)).thenReturn(false);
+
+        assertThrows(ProductNotFoundException.class, () -> productService.delete(99L));
+        verify(productRepository, never()).deleteById(99L);
+    }
+
+    private ProductRequest request(String name, String description, String price, int stockQuantity) {
+        ProductRequest request = new ProductRequest();
+        request.setName(name);
+        request.setDescription(description);
+        request.setPrice(new BigDecimal(price));
+        request.setStockQuantity(stockQuantity);
+        return request;
+    }
+}

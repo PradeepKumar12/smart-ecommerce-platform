@@ -1,0 +1,267 @@
+Continue developing my Smart E-Commerce Order Management System.
+
+Follow all instructions in ecommerce-fullstack.agent.md.
+
+Start Phase 3: Shopping Cart Management.
+
+IMPORTANT:
+1. Inspect the existing project structure.
+2. Verify Phase 1 and Phase 2 implementation status.
+3. Do not overwrite existing working code.
+4. Complete any missing implementation dependencies.
+5. Continue development even if required software is missing.
+6. Do not start Phase 4 automatically.
+
+TASKS:
+
+1. SHOPPING CART MANAGEMENT
+
+Implement the complete Shopping Cart module.
+
+Features:
+- Create a shopping cart for each customer.
+- Add products to the cart.
+- Update product quantities.
+- Remove products from the cart.
+- View cart details.
+- Clear the shopping cart.
+- Calculate cart subtotal.
+- Validate product availability.
+- Prevent invalid quantities.
+- Prevent duplicate cart item entries.
+- Handle empty shopping carts.
+
+2. DATABASE DESIGN
+
+Create the required tables:
+
+- carts
+- cart_items
+
+Implement relationships:
+
+User -> Shopping Cart (One-to-One)
+Shopping Cart -> Cart Items (One-to-Many)
+Product -> Cart Items (Many-to-One)
+
+Use Spring Data JPA and Hibernate.
+
+Create Flyway database migration scripts.
+
+Add:
+- Primary keys
+- Foreign keys
+- Unique constraints
+- Required indexes
+
+Do not delete existing database records.
+
+3. ENTITY CLASSES
+
+Create:
+
+- Cart.java
+- CartItem.java
+
+Implement appropriate JPA annotations:
+
+@Entity
+@Table
+@Id
+@GeneratedValue
+@OneToOne
+@OneToMany
+@ManyToOne
+@JoinColumn
+
+Avoid unnecessary eager loading.
+
+4. REPOSITORY LAYER
+
+Create:
+
+- CartRepository.java
+- CartItemRepository.java
+
+Implement required database queries.
+
+5. SERVICE LAYER
+
+Create:
+
+- CartService.java
+- CartServiceImpl.java
+
+Implement:
+
+- getCart()
+- addProductToCart()
+- updateCartItem()
+- removeCartItem()
+- clearCart()
+- calculateCartTotal()
+
+Use constructor injection.
+
+Apply @Transactional where necessary.
+
+6. REST CONTROLLER
+
+Create CartController.java.
+
+Implement APIs:
+
+GET    /api/cart
+POST   /api/cart/items
+PUT    /api/cart/items/{itemId}
+DELETE /api/cart/items/{itemId}
+DELETE /api/cart
+
+Use the authenticated customer identity
+from Spring Security.
+
+Never trust a customer ID supplied by the client
+for cart ownership.
+
+7. DTO CLASSES
+
+Create:
+
+- AddCartItemRequest.java
+- UpdateCartItemRequest.java
+- CartItemResponse.java
+- CartResponse.java
+
+Use Jakarta Bean Validation.
+
+Do not expose JPA entities directly.
+
+8. BUSINESS VALIDATIONS
+
+Implement:
+
+- Product must exist.
+- Product must be available.
+- Quantity must be greater than zero.
+- Quantity must not exceed available stock.
+- Cart item must belong to the authenticated user.
+- Duplicate product additions should update quantity.
+- Invalid cart operations must return appropriate errors.
+
+Do not permanently reserve or reduce inventory
+when a product is added to the cart.
+
+Revalidate stock during order checkout.
+
+9. EXCEPTION HANDLING
+
+Handle:
+
+- ProductNotFoundException
+- CartNotFoundException
+- CartItemNotFoundException
+- InsufficientStockException
+- InvalidQuantityException
+- UnauthorizedCartAccessException
+
+Integrate with existing GlobalExceptionHandler.
+
+Return consistent API error responses.
+
+10. TESTING
+
+Write JUnit 5 and Mockito tests.
+
+Cover:
+
+- Add product successfully.
+- Add duplicate product.
+- Update quantity.
+- Remove product.
+- Clear cart.
+- Empty cart.
+- Product not found.
+- Insufficient stock.
+- Invalid quantity.
+- Unauthorized cart access.
+- Cart total calculation.
+
+11. SQL PRACTICE
+
+Create SQL examples covering:
+
+- INNER JOIN
+- LEFT JOIN
+- GROUP BY
+- COUNT
+- SUM
+- Subqueries
+
+Use actual shopping cart database tables.
+
+Save examples in:
+
+database/practice-queries/cart-queries.sql
+
+12. DOCUMENTATION
+
+Update:
+
+README.md
+docs/architecture.md
+docs/database-design.md
+docs/api-documentation.md
+docs/learning-notes.md
+docs/interview-questions.md
+
+Explain:
+
+- Shopping Cart architecture
+- JPA relationships
+- Transaction management
+- DTO design
+- Exception handling
+- SQL queries
+
+13. NON-BLOCKING DEVELOPMENT
+
+IMPORTANT:
+
+Do not stop development if Java, Maven,
+MySQL or other software is unavailable.
+
+Do not automatically install software.
+
+Continue implementing:
+- Java source code
+- REST APIs
+- Database migrations
+- Unit tests
+- Configuration
+- Documentation
+
+Record missing dependencies in:
+
+docs/setup-pending.md
+
+Mark tests as NOT VERIFIED if they
+cannot be executed.
+
+Never claim unexecuted tests passed.
+
+14. FINAL REPORT
+
+After implementation:
+
+1. List created and modified files.
+2. Explain all Shopping Cart features.
+3. Provide API request/response examples.
+4. Explain database relationships.
+5. Report executed and pending tests.
+6. Explain implementation in simple Hinglish.
+7. Provide 5 Java/Spring Boot interview questions.
+8. Identify pending issues.
+
+Complete Phase 3 implementation only.
+
+Do not start Phase 4 automatically.
