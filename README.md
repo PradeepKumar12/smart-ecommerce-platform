@@ -193,6 +193,29 @@ Checkout is transactional. It snapshots cart items into order items, clears the 
 - Stock can never become negative.
 - Cancelling an order restores each cancelled order item's quantity exactly once.
 
+## Payment APIs
+
+Payment endpoints require a valid Bearer token and only operate on orders owned by the authenticated user. All payment results are simulated locally; no external payment gateway is contacted.
+
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/api/payments` | Initiate a simulated payment |
+| POST | `/api/payments/{orderId}/retry` | Retry the latest failed payment |
+| POST | `/api/payments/{orderId}/refund` | Refund the latest successful payment |
+| GET | `/api/payments/{orderId}` | Get latest payment result |
+
+Initiate example:
+
+```json
+{
+  "orderId": 1,
+  "idempotencyKey": "order-1-attempt-1",
+  "simulationMode": "SUCCESS"
+}
+```
+
+Set `simulationMode` to `FAILED` to simulate a decline. Retry accepts a new key and simulation mode; refund accepts a new idempotency key. Reusing an idempotency key for the same operation returns the original payment result, while using it for another order or operation returns HTTP 409.
+
 ## Test
 
 ```powershell

@@ -12,7 +12,7 @@ import javax.persistence.GeneratedValue;
 import javax.persistence.GenerationType;
 import javax.persistence.Id;
 import javax.persistence.JoinColumn;
-import javax.persistence.OneToOne;
+import javax.persistence.ManyToOne;
 import javax.persistence.PrePersist;
 import javax.persistence.PreUpdate;
 import javax.persistence.Table;
@@ -27,12 +27,16 @@ public class Payment {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @OneToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "order_id", nullable = false, unique = true)
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "order_id", nullable = false)
     private Order order;
 
     @Column(name = "idempotency_key", nullable = false, unique = true, length = 100)
     private String idempotencyKey;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private PaymentOperation operation;
 
     @Column(nullable = false, precision = 19, scale = 2)
     private BigDecimal amount;
@@ -50,11 +54,13 @@ public class Payment {
     protected Payment() {
     }
 
-    public Payment(Order order, String idempotencyKey) {
+    public Payment(Order order, String idempotencyKey,
+                   PaymentOperation operation, PaymentStatus status) {
         this.order = order;
         this.idempotencyKey = idempotencyKey;
+        this.operation = operation;
         this.amount = order.getTotalAmount();
-        this.status = PaymentStatus.PENDING;
+        this.status = status;
     }
 
     @PrePersist
@@ -79,6 +85,10 @@ public class Payment {
 
     public String getIdempotencyKey() {
         return idempotencyKey;
+    }
+
+    public PaymentOperation getOperation() {
+        return operation;
     }
 
     public BigDecimal getAmount() {

@@ -9,6 +9,7 @@ public class PaymentResponse {
     private final BigDecimal amount;
     private final PaymentStatus status;
     private final String idempotencyKey;
+    private final PaymentOperation operation;
 
     public PaymentResponse(Payment payment) {
         this.id = payment.getId();
@@ -16,6 +17,7 @@ public class PaymentResponse {
         this.amount = payment.getAmount();
         this.status = payment.getStatus();
         this.idempotencyKey = payment.getIdempotencyKey();
+        this.operation = payment.getOperation();
     }
 
     public Long getId() {
@@ -36,5 +38,9 @@ public class PaymentResponse {
 
     public String getIdempotencyKey() {
         return idempotencyKey;
+    }
+
+    public PaymentOperation getOperation() {
+        return operation;
     }
 }
