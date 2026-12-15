@@ -59,3 +59,9 @@
 
 20. **What happens when notification persistence fails?**
     The failure is logged, but the committed order or payment is not rolled back; the notification is not retried.
+
+21. **Why escape `%` and `_` in a product name search?**
+    SQL LIKE treats them as wildcards, but this API promises a literal substring.
+
+22. **Why might a name index not speed up a contains search?**
+    A leading wildcard prevents a conventional B-tree from seeking directly to a name prefix.

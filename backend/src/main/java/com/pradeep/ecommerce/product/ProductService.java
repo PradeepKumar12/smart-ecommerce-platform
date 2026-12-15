@@ -80,7 +80,8 @@ public class ProductService {
         }
 
         String normalizedName = name == null || name.trim().isEmpty() ? null : name.trim();
-        Pageable pageable = PageRequest.of(page, size, Sort.by(direction, sortBy));
+        Pageable pageable = PageRequest.of(page, size,
+                Sort.by(direction, sortBy).and(Sort.by(Sort.Direction.ASC, "id")));
         Page<ProductResponse> results = productRepository
                 .search(normalizedName, minPrice, maxPrice, pageable)
                 .map(productMapper::toResponse);

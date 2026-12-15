@@ -37,22 +37,38 @@ public class ProductController {
                 .body(ApiResponse.success(response));
     }
 
-    @GetMapping
+    @GetMapping(params = {"!name", "!minPrice", "!maxPrice", "!page", "!size",
+            "!sort", "!sortBy", "!sortDirection"})
     public ResponseEntity<ApiResponse<List<ProductResponse>>> findAll() {
         return ResponseEntity.ok(ApiResponse.success(productService.findAll()));
     }
 
-    @GetMapping("/search")
+    @GetMapping({"", "/search"})
     public ResponseEntity<ApiResponse<ProductSearchResponse>> search(
             @RequestParam(required = false) String name,
             @RequestParam(required = false) BigDecimal minPrice,
             @RequestParam(required = false) BigDecimal maxPrice,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size,
-            @RequestParam(defaultValue = "name") String sortBy,
-            @RequestParam(defaultValue = "asc") String sortDirection) {
+            @RequestParam(required = false) String sort,
+            @RequestParam(required = false) String sortBy,
+            @RequestParam(required = false) String sortDirection) {
+        if (sort != null) {
+            if (sortBy != null || sortDirection != null) {
+                throw new InvalidProductSearchException(
+                        "Use either sort or sortBy and sortDirection, not both");
+            }
+            String[] parts = sort.split(",", -1);
+            if (parts.length != 2 || parts[0].trim().isEmpty() || parts[1].trim().isEmpty()) {
+                throw new InvalidProductSearchException("Sort must be in field,direction format");
+            }
+            sortBy = parts[0].trim();
+            sortDirection = parts[1].trim();
+        }
         return ResponseEntity.ok(ApiResponse.success(productService.search(
-                name, minPrice, maxPrice, page, size, sortBy, sortDirection)));
+                name, minPrice, maxPrice, page, size,
+                sortBy == null ? "name" : sortBy,
+                sortDirection == null ? "asc" : sortDirection)));
     }
 
     @GetMapping("/{id}")

@@ -22,13 +22,19 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
     boolean existsByNameAndIdNot(String name, Long id);
 
     @Query("select p from Product p "
-            + "where (:name is null or lower(p.name) like lower(concat('%', :name, '%'))) "
+            + "where (:name is null or lower(p.name) like lower(concat('%', :name, '%')) escape '!') "
             + "and (:minPrice is null or p.price >= :minPrice) "
             + "and (:maxPrice is null or p.price <= :maxPrice)")
-    Page<Product> search(@Param("name") String name,
-                         @Param("minPrice") BigDecimal minPrice,
-                         @Param("maxPrice") BigDecimal maxPrice,
-                         Pageable pageable);
+    Page<Product> searchEscaped(@Param("name") String name,
+                                @Param("minPrice") BigDecimal minPrice,
+                                @Param("maxPrice") BigDecimal maxPrice,
+                                Pageable pageable);
+
+    default Page<Product> search(String name, BigDecimal minPrice, BigDecimal maxPrice, Pageable pageable) {
+        String literalName = name == null ? null : name.replace("!", "!!")
+                .replace("%", "!%").replace("_", "!_");
+        return searchEscaped(literalName, minPrice, maxPrice, pageable);
+    }
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select p from Product p where p.id = :id")

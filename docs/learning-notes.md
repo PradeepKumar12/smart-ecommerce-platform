@@ -19,3 +19,5 @@
 - Append-only refund records preserve the successful attempt for audit, but financial reports must subtract refunds to avoid overstating revenue.
 - Transactional event listeners can defer notifications until commit, but in-process events are not durable across process failures.
 - After-commit database writes need a separate transaction; isolating write failures preserves the already committed business operation while requiring explicit error monitoring.
+- Escape SQL LIKE metacharacters when a name filter promises literal substring matching. A leading-wildcard, case-insensitive LIKE search generally cannot use a normal B-tree as a direct name lookup.
+- Add a unique tiebreaker to paginated sorting so equal sort values have a deterministic order within an unchanged dataset.

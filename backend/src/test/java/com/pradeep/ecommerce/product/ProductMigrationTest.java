@@ -13,6 +13,9 @@ import java.sql.DriverManager;
 import java.sql.DatabaseMetaData;
 import java.sql.ResultSet;
 import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 
 import db.migration.V7__Expand_product_fields;
 import org.flywaydb.core.Flyway;
@@ -71,6 +74,16 @@ class ProductMigrationTest {
             assertEquals(1, result.getInt("quantity_change"));
             assertEquals("OPENING_BALANCE", result.getString("reason"));
             assertNull(result.getObject("order_id"));
+        }
+        try (Connection connection = DriverManager.getConnection(url, "sa", "");
+             ResultSet indexes = connection.getMetaData().getIndexInfo(null, null, "PRODUCTS", false, false)) {
+            List<String> columns = new ArrayList<>();
+            while (indexes.next()) {
+                if ("IDX_PRODUCTS_PRICE_NAME".equalsIgnoreCase(indexes.getString("INDEX_NAME"))) {
+                    columns.add(indexes.getString("COLUMN_NAME"));
+                }
+            }
+            assertEquals(Arrays.asList("PRICE", "NAME"), columns);
         }
     }
 }

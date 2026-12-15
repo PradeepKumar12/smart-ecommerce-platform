@@ -61,21 +61,21 @@ Swagger UI and the OpenAPI document are available in the dev profile at `/swagge
 | Method | Endpoint | Description |
 |---|---|---|
 | POST | `/api/products` | Create a product |
-| GET | `/api/products` | List all products |
+| GET | `/api/products` | List all products; recognized search parameters select paginated search |
 | GET | `/api/products/{id}` | Get a product |
 | PUT | `/api/products/{id}` | Update a product |
 | DELETE | `/api/products/{id}` | Delete a product |
 | GET | `/api/products/search` | Search products with filters, pagination, and sorting |
 
-Search supports optional `name` (case-insensitive partial match), `minPrice`, and `maxPrice` filters. Pagination is zero-based and defaults to `page=0&size=10`; page size is limited to 100. `sortBy` accepts `name`, `price`, or `createdAt`, and `sortDirection` accepts `asc` or `desc`.
+Search is available on `/api/products` when any recognized search parameter is present, and on `/api/products/search` with or without parameters. The no-parameter `/api/products` response remains the legacy unpaginated array. Search supports optional `name` (case-insensitive literal substring), `minPrice`, and `maxPrice` filters. Pagination is zero-based and defaults to `page=0&size=10`; page size is limited to 100. Use `sort=field,direction`, where the field is `name`, `price`, or `createdAt` and direction is `asc` or `desc`. The existing `sortBy` and `sortDirection` parameters remain supported, but cannot be combined with `sort`. Ties are ordered by product ID.
 
 Example:
 
 ```text
-GET /api/products/search?name=laptop&minPrice=500&maxPrice=1500&page=0&size=10&sortBy=price&sortDirection=asc
+GET /api/products?name=laptop&minPrice=500&maxPrice=1500&page=0&size=10&sort=price,asc
 ```
 
-The successful response envelope contains `data.content` and pagination metadata (`data.page`, `data.size`, `data.totalElements`, `data.totalPages`, `data.first`, and `data.last`). The existing `GET /api/products` list endpoint remains available.
+The successful search response envelope contains `data.content` and pagination metadata (`data.page`, `data.size`, `data.totalElements`, `data.totalPages`, `data.first`, and `data.last`). Unknown parameters alone leave the legacy list behavior unchanged. Flyway V11 adds a `(price, name)` index alongside the existing price and unique-name indexes; a leading-wildcard substring search cannot generally use a B-tree for direct name lookup.
 
 Create example:
 

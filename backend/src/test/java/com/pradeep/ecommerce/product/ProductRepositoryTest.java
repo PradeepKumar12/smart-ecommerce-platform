@@ -85,4 +85,18 @@ class ProductRepositoryTest {
                 .collect(Collectors.toList());
         assertEquals(Arrays.asList("Charlie"), names);
     }
+
+    @Test
+    void searchTreatsLikeWildcardsAndEscapeCharacterAsLiteralNameText() {
+        productRepository.save(new Product("Sale 100%_ off!", null, new BigDecimal("10.00"), 1));
+        productRepository.save(new Product("Sale 100XX off", null, new BigDecimal("10.00"), 1));
+        productRepository.flush();
+
+        assertEquals(1, productRepository.search("100%_", null, null, PageRequest.of(0, 10))
+                .getTotalElements());
+        assertEquals(1, productRepository.search("off!", null, null, PageRequest.of(0, 10))
+                .getTotalElements());
+        assertEquals(0, productRepository.search("100%X", null, null, PageRequest.of(0, 10))
+                .getTotalElements());
+    }
 }

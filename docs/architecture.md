@@ -51,7 +51,7 @@ Admin provisioning is intentionally an operator-only task and is not exposed as 
 
 ## Persistence and query behavior
 
-Flyway V6 adds indexes for order history, order-item lookup, and product price filters. Cart queries fetch cart items and products together, and order-history queries fetch order items to avoid the observed per-row lazy-load patterns. Product search is paginated with a maximum page size. The legacy `GET /api/products` and admin-only `GET /api/users` endpoints still return full lists; use product search for catalog clients and add bounded pagination before those lists grow substantially.
+Flyway V6 adds indexes for order history, order-item lookup, and product price filters. V11 adds a `(price, name)` index; product names already have a uniqueness index. B-tree indexes do not generally accelerate case-insensitive contains searches with a leading wildcard, so actual query plans and a suitable full-text strategy need evaluation at scale. Cart queries fetch cart items and products together, and order-history queries fetch order items to avoid the observed per-row lazy-load patterns. Product search is paginated with a maximum page size; `GET /api/products` without recognized search parameters and admin-only `GET /api/users` still return full lists.
 
 The existing V1 migration uses H2 identity syntax, so MySQL mode alone does not make the migration MySQL-compatible. Applied migrations are retained unchanged; a future MySQL migration needs a separately planned baseline and validation of existing data.
 Flyway V7 widens product name and description columns and the order-item name snapshot, retaining historical values and existing price constraints.

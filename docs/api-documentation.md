@@ -40,7 +40,7 @@ The frontend Axios response interceptor extracts `data` from successful envelope
 | POST | `/api/auth/register` | Public; creates a customer |
 | POST | `/api/auth/login` | Public |
 | GET | `/api/auth/me` | Authenticated current user |
-| GET | `/api/products` | Public; legacy unbounded list |
+| GET | `/api/products` | Public; legacy unbounded list, or paginated search when a recognized search parameter is supplied |
 | GET | `/api/products/{id}` | Public |
 | GET | `/api/products/search` | Public; paginated search |
 | POST | `/api/products` | ADMIN |
@@ -98,12 +98,14 @@ Product creation and full updates require a name of 2-150 characters after trimm
 
 ## Product search
 
-`GET /api/products/search` accepts optional `name` (up to 150 characters), `minPrice`, and `maxPrice` filters plus `page`, `size`, `sortBy`, and `sortDirection`. Pagination is zero-based; `size` defaults to 10 and is capped at 100. Sort fields are `name`, `price`, and `createdAt`; direction is `asc` or `desc`.
+`GET /api/products/search` accepts optional `name` (up to 150 characters), `minPrice`, and `maxPrice` filters plus `page`, `size`, `sort`, `sortBy`, and `sortDirection`. The same parameters work on `/api/products`; any one of them selects a paginated response. With no recognized search parameters, `/api/products` retains its existing unbounded array response, even if unrelated parameters are supplied. Name matching is case-insensitive and treats `%`, `_`, and `!` literally.
+
+Pagination is zero-based; `size` defaults to 10 and must be 1-100. `sort=field,direction` supports `name`, `price`, and `createdAt` with direction `asc` or `desc`. Alternatively, the existing `sortBy` and `sortDirection` parameters may be used. Mixing the two forms or providing invalid values returns `400`. Defaults are `page=0`, `size=10`, and `sort=name,asc`; product ID is an ascending tiebreaker. Invalid or inverted price ranges return `400`.
 
 Example:
 
 ```text
-GET /api/products/search?name=laptop&minPrice=500&maxPrice=1500&page=0&size=10&sortBy=price&sortDirection=asc
+GET /api/products?name=laptop&minPrice=500&maxPrice=1500&page=0&size=10&sort=price,asc
 ```
 
 Response pagination fields are inside `data`: `content`, `page`, `size`, `totalElements`, `totalPages`, `first`, and `last`.
