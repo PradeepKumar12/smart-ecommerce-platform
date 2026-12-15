@@ -231,6 +231,18 @@ Set `simulationMode` to `FAILED` to simulate a decline. Retry accepts a new key 
 
 Order checkout, successful payment, and order status changes publish Spring application events. `NotificationService` handles these events after the originating transaction commits and logs simulated email messages locally. No email provider or external service is contacted.
 
+## React Frontend
+
+The React + TypeScript frontend lives in `frontend/`. Start the Spring backend on port `8080`, then run:
+
+```powershell
+cd frontend
+npm.cmd install
+npm.cmd run dev
+```
+
+Vite serves the app at `http://localhost:5173` and proxies `/api` requests to the backend. The frontend provides product search, registration and login, authenticated cart management and checkout, and order history. JWTs are kept in tab-scoped session storage. See [frontend/README.md](frontend/README.md) for configuration and test commands.
+
 ## Test
 
 ```powershell

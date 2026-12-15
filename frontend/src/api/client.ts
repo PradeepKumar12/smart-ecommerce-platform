@@ -1,0 +1,50 @@
+import axios from 'axios'
+import type { ApiErrorResponse } from '../types'
+
+const api = axios.create({
+  baseURL: import.meta.env.VITE_API_BASE_URL || '/api',
+  headers: {
+    'Content-Type': 'application/json',
+  },
+})
+
+api.interceptors.request.use((config) => {
+  const token = sessionStorage.getItem('ecommerce.accessToken')
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`
+  }
+  return config
+})
+
+api.interceptors.response.use(
+  (response) => response,
+  (error: unknown) => {
+    if (
+      axios.isAxiosError<ApiErrorResponse>(error) &&
+      error.response?.status === 401 &&
+      sessionStorage.getItem('ecommerce.accessToken')
+    ) {
+      sessionStorage.removeItem('ecommerce.accessToken')
+      sessionStorage.removeItem('ecommerce.email')
+      sessionStorage.removeItem('ecommerce.role')
+      window.dispatchEvent(new Event('ecommerce:session-expired'))
+    }
+    return Promise.reject(error)
+  },
+)
+
+export function getErrorMessage(error: unknown, fallback: string): string {
+  if (axios.isAxiosError<ApiErrorResponse>(error)) {
+    const apiMessage = error.response?.data?.message
+    if (apiMessage) return apiMessage
+
+    const fieldMessage = Object.values(error.response?.data?.fieldErrors ?? {})[0]
+    if (fieldMessage) return fieldMessage
+
+    return fallback
+  }
+
+  return error instanceof Error ? error.message : fallback
+}
+
+export default api
