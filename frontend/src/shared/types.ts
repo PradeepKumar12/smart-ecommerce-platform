@@ -86,6 +86,21 @@ export interface Order {
   items: OrderItem[]
 }
 
+export type SimulationMode = 'SUCCESS' | 'FAILED'
+export type PaymentStatus = 'PENDING' | 'SUCCESS' | 'FAILED' | 'REFUNDED'
+
+export interface Payment {
+  id: number
+  orderId: number
+  amount: number
+  status: PaymentStatus
+  idempotencyKey: string
+  operation: 'INITIATE' | 'RETRY' | 'REFUND'
+  failureReason: string | null
+  createdAt: string
+  updatedAt: string
+}
+
 export interface ApiErrorResponse {
   message?: string
   fieldErrors?: Record<string, string>

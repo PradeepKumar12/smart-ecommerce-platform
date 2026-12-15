@@ -10,7 +10,9 @@ HTTP controller -> application service -> Spring Data repository -> relational d
 
 Controllers accept and return DTOs rather than JPA entities. Constructor injection is used throughout. Flyway owns schema changes and Hibernate validates mappings at startup (`ddl-auto: validate`). Open EntityManager in View is disabled.
 
-The React + TypeScript frontend calls the backend through a shared Axios client. The client attaches the JWT for protected operations and unwraps the backend success envelope; the frontend therefore continues to consume feature DTOs directly.
+The React + TypeScript frontend separates customer screens from shared authentication, components, types and API services. A shared Axios client attaches the JWT and unwraps the backend success envelope. The Vite development proxy forwards `/api` to the backend. Protected routes are a UX guard; authorization and ownership remain backend responsibilities. Current-session `401` responses clear the tab-scoped session and redirect to login.
+
+Checkout creates an order before simulating payment. Unconfirmed payment keys and their requested outcomes are stored per user and order in tab-scoped session storage to support replay and reconciliation. This recovery does not survive clearing the tab or switching devices; order creation is not idempotent, and cancellation does not automatically refund payment.
 
 ## Runtime configuration
 

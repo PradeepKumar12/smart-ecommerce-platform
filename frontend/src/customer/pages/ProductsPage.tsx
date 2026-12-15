@@ -1,55 +1,18 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { addCartItem } from '../api/cart'
-import { getErrorMessage } from '../api/client'
-import { searchProducts } from '../api/products'
-import { useAuth } from '../auth/useAuth'
-import type { Product, ProductSearchParams, ProductSearchResponse } from '../types'
+import { addCartItem } from '../../shared/api/cart'
+import { getErrorMessage } from '../../shared/api/client'
+import { searchProducts } from '../../shared/api/products'
+import { useAuth } from '../../shared/auth/useAuth'
+import Pagination from '../../shared/components/Pagination'
+import type { Product, ProductSearchParams, ProductSearchResponse } from '../../shared/types'
+import ProductCard from '../components/ProductCard'
 
 const initialQuery: ProductSearchParams = {
   page: 0,
   size: 8,
   sortBy: 'createdAt',
   sortDirection: 'desc',
-}
-
-const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
-
-function ProductTile({ product, index, onAdd, adding }: {
-  product: Product
-  index: number
-  onAdd: (product: Product) => void
-  adding: boolean
-}) {
-  return (
-    <article className="product-card">
-      <div className={`product-art product-art-${index % 4}`} aria-hidden="true">
-        <span className="art-orbit" />
-        <span className="art-spark">✳</span>
-        <span className="art-initial">{product.name.slice(0, 1).toUpperCase()}</span>
-      </div>
-      <div className="product-card-body">
-        <div className="product-card-heading">
-          <h3>{product.name}</h3>
-          <span className="product-price">{money.format(product.price)}</span>
-        </div>
-        <p className="product-description">{product.description || 'Made for the little moments that matter.'}</p>
-        <div className="product-card-bottom">
-          <span className={product.stockQuantity > 0 ? 'stock-label' : 'stock-label out-of-stock'}>
-            {product.stockQuantity > 0 ? `${product.stockQuantity} in stock` : 'Out of stock'}
-          </span>
-          <button
-            className="button button-small button-dark"
-            type="button"
-            onClick={() => onAdd(product)}
-            disabled={product.stockQuantity < 1 || adding}
-          >
-            {adding ? 'Adding…' : 'Add to bag'}
-          </button>
-        </div>
-      </div>
-    </article>
-  )
 }
 
 export default function ProductsPage() {
@@ -225,7 +188,7 @@ export default function ProductsPage() {
           <>
             <div className="product-grid">
               {results.content.map((product, index) => (
-                <ProductTile
+                <ProductCard
                   key={product.id}
                   product={product}
                   index={index}
@@ -234,27 +197,8 @@ export default function ProductsPage() {
                 />
               ))}
             </div>
-            <div className="pagination">
-              <span>Page {results.page + 1} of {Math.max(totalPages, 1)}</span>
-              <div className="pagination-actions">
-                <button
-                  className="button button-outline"
-                  type="button"
-                  disabled={results.first || loading}
-                  onClick={() => changePage(query.page - 1)}
-                >
-                  Previous
-                </button>
-                <button
-                  className="button button-outline"
-                  type="button"
-                  disabled={results.last || loading}
-                  onClick={() => changePage(query.page + 1)}
-                >
-                  Next
-                </button>
-              </div>
-            </div>
+            <Pagination page={results.page} totalPages={totalPages} first={results.first}
+              last={results.last} onPageChange={changePage} />
           </>
         ) : !error ? (
           <div className="empty-state">

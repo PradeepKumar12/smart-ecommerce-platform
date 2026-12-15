@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { getOrders } from '../api/orders'
-import { getErrorMessage } from '../api/client'
-import type { Order } from '../types'
-
-const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
+import { getOrders } from '../../shared/api/orders'
+import { getErrorMessage } from '../../shared/api/client'
+import { formatMoney } from '../../shared/format'
+import type { Order } from '../../shared/types'
 
 interface OrdersLocationState {
   createdOrderId?: number
@@ -72,14 +71,15 @@ export default function OrdersPage() {
                 {order.items.map((item) => (
                   <div className="order-line" key={item.id}>
                     <span>{item.quantity} × {item.productName}</span>
-                    <span>{money.format(item.subtotal)}</span>
+                    <span>{formatMoney(item.subtotal)}</span>
                   </div>
                 ))}
               </div>
               <div className="order-card-total">
                 <span>Total</span>
-                <strong>{money.format(order.totalAmount)}</strong>
+                <strong>{formatMoney(order.totalAmount)}</strong>
               </div>
+              <Link className="text-link" to={`/orders/${order.id}`}>View order details</Link>
             </article>
           ))}
         </div>

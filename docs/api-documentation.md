@@ -88,6 +88,8 @@ Initiate with `{"orderId":1,"simulationMode":"SUCCESS"}` or use `FAILED` for a d
 
 Attempts and refunds are separate records: the refund record is `REFUNDED`, and the original `SUCCESS` remains unchanged so its original response can be replayed. Cancellation does not refund and refund does not cancel an order. Historical successful payments on pending orders are not reconciled by V9.
 
+The customer frontend creates an order first, then offers a simulated payment using the header. It saves unconfirmed payment attempts in tab-scoped session storage and retries with the original key and outcome. Order creation has no idempotency key; after an uncertain checkout response, check order history before retrying. Clearing storage or changing devices loses the locally saved payment attempt.
+
 ## Notifications
 
 There are no notification endpoints. Committed checkout, status changes, successful payments, and refunds generate simulated records in `notifications`; payment failures do not currently generate a notification. Writing a notification is best-effort after commit and cannot roll back the originating API operation.

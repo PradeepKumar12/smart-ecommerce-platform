@@ -1,7 +1,10 @@
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
-import { getErrorMessage } from '../api/client'
-import { useAuth } from '../auth/useAuth'
+import { getErrorMessage } from '../../shared/api/client'
+import { useAuth } from '../../shared/auth/useAuth'
+import Button from '../../shared/components/Button'
+import ErrorMessage from '../../shared/components/ErrorMessage'
+import Input from '../../shared/components/Input'
 
 interface LoginLocationState {
   from?: { pathname?: string }
@@ -47,12 +50,12 @@ export default function LoginPage() {
             Account created. Sign in with {state.registeredEmail}.
           </div>
         )}
-        {error && <div className="notice error-notice" role="alert">{error}</div>}
+        <ErrorMessage message={error} />
 
         <form className="form-stack" onSubmit={handleSubmit}>
           <label>
             Email address
-            <input
+            <Input
               autoComplete="email"
               type="email"
               value={email}
@@ -63,7 +66,7 @@ export default function LoginPage() {
           </label>
           <label>
             Password
-            <input
+            <Input
               autoComplete="current-password"
               type="password"
               value={password}
@@ -72,9 +75,9 @@ export default function LoginPage() {
               required
             />
           </label>
-          <button className="button button-primary button-wide" disabled={submitting}>
+          <Button className="button-primary button-wide" disabled={submitting}>
             {submitting ? 'Signing in…' : 'Sign in'}
-          </button>
+          </Button>
         </form>
 
         <p className="auth-switch">

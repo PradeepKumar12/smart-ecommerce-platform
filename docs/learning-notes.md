@@ -21,3 +21,5 @@
 - After-commit database writes need a separate transaction; isolating write failures preserves the already committed business operation while requiring explicit error monitoring.
 - Escape SQL LIKE metacharacters when a name filter promises literal substring matching. A leading-wildcard, case-insensitive LIKE search generally cannot use a normal B-tree as a direct name lookup.
 - Add a unique tiebreaker to paginated sorting so equal sort values have a deterministic order within an unchanged dataset.
+- A payment request with an uncertain response must reuse its original idempotency key and parameters; generating a new key can create a second attempt.
+- Client-side route guards improve navigation but cannot enforce ownership; the API must enforce it independently.

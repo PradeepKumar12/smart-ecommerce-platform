@@ -257,7 +257,7 @@ npm.cmd install
 npm.cmd run dev
 ```
 
-Vite serves the app at `http://localhost:5173` and proxies `/api` requests to the backend. The frontend provides product search, registration and login, authenticated cart management and checkout, and order history. JWTs are kept in tab-scoped session storage. See [frontend/README.md](frontend/README.md) for configuration and test commands.
+Vite serves the app at `http://localhost:5173` and proxies `/api` requests to the backend. The frontend provides product search and details, registration and login, cart management, simulated payment, order history and cancellation, and a basic profile. JWTs are kept in tab-scoped session storage. Payments are simulations only; cancellation does not automatically refund a payment. See [frontend/README.md](frontend/README.md) for configuration, checkout recovery and test commands.
 
 ## Test
 

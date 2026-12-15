@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
-import { AuthProvider } from '../auth/AuthProvider'
+import { AuthProvider } from '../../shared/auth/AuthProvider'
 import RegisterPage from './RegisterPage'
 
 describe('RegisterPage', () => {

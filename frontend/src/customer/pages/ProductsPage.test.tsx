@@ -1,12 +1,12 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { AuthProvider } from '../auth/AuthProvider'
-import { searchProducts } from '../api/products'
-import type { ProductSearchResponse } from '../types'
+import { AuthProvider } from '../../shared/auth/AuthProvider'
+import { searchProducts } from '../../shared/api/products'
+import type { ProductSearchResponse } from '../../shared/types'
 import ProductsPage from './ProductsPage'
 
-vi.mock('../api/products', () => ({
+vi.mock('../../shared/api/products', () => ({
   searchProducts: vi.fn(),
 }))
 

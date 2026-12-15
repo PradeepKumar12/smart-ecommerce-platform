@@ -16,17 +16,23 @@ Vite serves the frontend on `http://localhost:5173` and proxies `/api` requests 
 
 ## Available screens
 
-- Products: search and filter the public catalog, paginate results, and add products to the bag when signed in.
+- Products: search and filter the public catalog, paginate results, view product details, and add products to the bag when signed in.
 - Register and login: create an account through `/api/auth/register`, then authenticate through `/api/auth/login`.
-- Cart: review items, change quantities, remove items, and create an order through checkout.
-- Orders: view the authenticated account's order history.
+- Cart and checkout: review items, create an order, and simulate a successful or failed payment.
+- Orders: view history, details and status, or cancel an eligible order. Cancellation does not automatically refund a payment.
+- Profile: view the current account returned by `/api/auth/me`.
 
-JWTs are kept in tab-scoped `sessionStorage` and attached to protected API requests. Cart and order pages require authentication.
+JWTs are kept in tab-scoped `sessionStorage` and attached to protected API requests. Cart, checkout, order and profile pages require authentication. A `401` for the current session clears it and redirects to login. Browser storage is accessible to scripts on the same origin; protect the application against cross-site scripting.
 The shared Axios client unwraps successful `{ success, timestamp, data }` API envelopes; error bodies retain their server-provided shape.
+
+Payment is simulated only. The frontend stores an unconfirmed payment's idempotency key and outcome in tab-scoped session storage for the same user and order. After a reload it reconciles the latest payment or retries the same request; a known failed payment uses a new key for a retry. Storage loss, clearing the tab, or switching devices prevents that local recovery, so check the order and payment state before trying again. Order creation itself is not idempotent: if checkout cannot be confirmed, check order history before retrying.
+
+`VITE_` variables are public browser configuration; never put secrets in them.
 
 ## Validate
 
 ```powershell
 npm.cmd test
 npm.cmd run build
+npm.cmd run lint
 ```

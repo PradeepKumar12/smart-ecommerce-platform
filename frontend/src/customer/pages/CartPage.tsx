@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { checkout } from '../api/orders'
-import { getCart, removeCartItem, updateCartItem } from '../api/cart'
-import { getErrorMessage } from '../api/client'
-import type { CartResponse } from '../types'
-
-const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
+import { checkout } from '../../shared/api/orders'
+import { getCart, removeCartItem, updateCartItem } from '../../shared/api/cart'
+import { getErrorMessage } from '../../shared/api/client'
+import { formatMoney } from '../../shared/format'
+import type { CartResponse } from '../../shared/types'
 
 export default function CartPage() {
   const navigate = useNavigate()
@@ -61,9 +60,9 @@ export default function CartPage() {
     setError('')
     try {
       const order = await checkout()
-      navigate('/orders', { state: { createdOrderId: order.id } })
+      navigate(`/checkout/${order.id}`)
     } catch (requestError) {
-      setError(getErrorMessage(requestError, 'Checkout could not be completed.'))
+      setError(`${getErrorMessage(requestError, 'Checkout could not be completed.')} Check your order history before trying again.`)
     } finally {
       setBusy(false)
     }
@@ -100,7 +99,7 @@ export default function CartPage() {
                 </div>
                 <div className="cart-item-info">
                   <h2>{item.productName}</h2>
-                  <p>{money.format(item.price)} each</p>
+                  <p>{formatMoney(item.price)} each</p>
                   <button className="text-button remove-button" type="button" onClick={() => void removeItem(item.productId)} disabled={busy}>
                     Remove
                   </button>
@@ -124,7 +123,7 @@ export default function CartPage() {
                     +
                   </button>
                 </div>
-                <strong className="cart-item-subtotal">{money.format(item.subtotal)}</strong>
+                <strong className="cart-item-subtotal">{formatMoney(item.subtotal)}</strong>
               </article>
             ))}
           </div>
@@ -134,7 +133,7 @@ export default function CartPage() {
             <h2>Order summary</h2>
             <div className="summary-row">
               <span>Subtotal</span>
-              <strong>{money.format(cart.total)}</strong>
+              <strong>{formatMoney(cart.total)}</strong>
             </div>
             <div className="summary-row">
               <span>Shipping</span>
@@ -142,10 +141,10 @@ export default function CartPage() {
             </div>
             <div className="summary-total">
               <span>Total</span>
-              <strong>{money.format(cart.total)}</strong>
+              <strong>{formatMoney(cart.total)}</strong>
             </div>
             <button className="button button-primary button-wide" type="button" onClick={() => void placeOrder()} disabled={busy}>
-              {busy ? 'Working…' : 'Place order'}
+              {busy ? 'Working…' : 'Place order & pay'}
             </button>
             <p className="summary-note">Your order will be created securely with your account.</p>
           </aside>

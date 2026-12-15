@@ -1,11 +1,10 @@
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
-import { getErrorMessage } from '../api/client'
-import { register } from '../api/auth'
-import { useAuth } from '../auth/useAuth'
+import { getErrorMessage } from '../../shared/api/client'
+import { useAuth } from '../../shared/auth/useAuth'
 
 export default function RegisterPage() {
-  const { session } = useAuth()
+  const { session, signUp } = useAuth()
   const navigate = useNavigate()
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
@@ -21,7 +20,7 @@ export default function RegisterPage() {
     setError('')
     setSubmitting(true)
     try {
-      const user = await register({
+      const user = await signUp({
         firstName: firstName.trim(),
         lastName: lastName.trim(),
         email: email.trim(),

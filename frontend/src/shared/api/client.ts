@@ -22,10 +22,12 @@ api.interceptors.response.use(
     return response
   },
   (error: unknown) => {
+    const token = sessionStorage.getItem('ecommerce.accessToken')
     if (
       axios.isAxiosError<ApiErrorResponse>(error) &&
       error.response?.status === 401 &&
-      sessionStorage.getItem('ecommerce.accessToken')
+      token &&
+      error.config?.headers?.Authorization === `Bearer ${token}`
     ) {
       sessionStorage.removeItem('ecommerce.accessToken')
       sessionStorage.removeItem('ecommerce.email')

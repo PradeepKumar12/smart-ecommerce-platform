@@ -1,13 +1,25 @@
-import { BrowserRouter, Link, Navigate, NavLink, Route, Routes, useNavigate } from 'react-router-dom'
-import { AuthProvider } from './auth/AuthProvider'
-import { useAuth } from './auth/useAuth'
-import RequireAuth from './components/RequireAuth'
-import CartPage from './pages/CartPage'
-import LoginPage from './pages/LoginPage'
-import OrdersPage from './pages/OrdersPage'
-import ProductsPage from './pages/ProductsPage'
-import RegisterPage from './pages/RegisterPage'
+import type { ComponentType } from 'react'
+import { BrowserRouter, Link, Navigate, NavLink, Route, Routes, useNavigate, useParams } from 'react-router-dom'
+import { AuthProvider } from './shared/auth/AuthProvider'
+import { useAuth } from './shared/auth/useAuth'
+import RequireAuth from './shared/components/RequireAuth'
+import SessionExpiryRedirect from './shared/components/SessionExpiryRedirect'
+import CartPage from './customer/pages/CartPage'
+import CheckoutPage from './customer/pages/CheckoutPage'
+import LoginPage from './customer/pages/LoginPage'
+import OrderDetailsPage from './customer/pages/OrderDetailsPage'
+import OrdersPage from './customer/pages/OrdersPage'
+import ProductDetailsPage from './customer/pages/ProductDetailsPage'
+import ProductsPage from './customer/pages/ProductsPage'
+import ProfilePage from './customer/pages/ProfilePage'
+import RegisterPage from './customer/pages/RegisterPage'
 import './App.css'
+
+function KeyedResource({ component: Component }: { component: ComponentType }) {
+  const { id } = useParams()
+  const { session } = useAuth()
+  return <Component key={`${id ?? ''}:${session?.email ?? ''}`} />
+}
 
 function Header() {
   const { session, signOut } = useAuth()
@@ -37,6 +49,9 @@ function Header() {
               <NavLink to="/orders" className={({ isActive }) => `nav-link${isActive ? ' is-active' : ''}`}>
                 Orders
               </NavLink>
+              <NavLink to="/profile" className={({ isActive }) => `nav-link${isActive ? ' is-active' : ''}`}>
+                Profile
+              </NavLink>
             </>
           )}
         </nav>
@@ -63,16 +78,21 @@ function Header() {
 function AppLayout() {
   return (
     <div className="app-shell">
+      <SessionExpiryRedirect />
       <Header />
       <main className="app-main">
         <Routes>
           <Route path="/" element={<Navigate to="/products" replace />} />
           <Route path="/products" element={<ProductsPage />} />
+          <Route path="/products/:id" element={<KeyedResource component={ProductDetailsPage} />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route element={<RequireAuth />}>
             <Route path="/cart" element={<CartPage />} />
+            <Route path="/checkout/:id" element={<KeyedResource component={CheckoutPage} />} />
             <Route path="/orders" element={<OrdersPage />} />
+            <Route path="/orders/:id" element={<KeyedResource component={OrderDetailsPage} />} />
+            <Route path="/profile" element={<ProfilePage />} />
           </Route>
           <Route path="*" element={<Navigate to="/products" replace />} />
         </Routes>

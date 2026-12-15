@@ -65,3 +65,9 @@
 
 22. **Why might a name index not speed up a contains search?**
     A leading wildcard prevents a conventional B-tree from seeking directly to a name prefix.
+
+23. **Why retain a payment idempotency key after a timeout?**
+    The server may have committed the payment even though the response was lost. Replaying the same operation with the same key returns the recorded result.
+
+24. **Why are protected frontend routes not an authorization boundary?**
+    Users can call the API directly; the backend must authenticate requests and enforce roles and resource ownership.
