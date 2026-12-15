@@ -57,6 +57,17 @@ The H2 console is available at `http://localhost:8080/h2-console`.
 | GET | `/api/products/{id}` | Get a product |
 | PUT | `/api/products/{id}` | Update a product |
 | DELETE | `/api/products/{id}` | Delete a product |
+| GET | `/api/products/search` | Search products with filters, pagination, and sorting |
+
+Search supports optional `name` (case-insensitive partial match), `minPrice`, and `maxPrice` filters. Pagination is zero-based and defaults to `page=0&size=10`; page size is limited to 100. `sortBy` accepts `name`, `price`, or `createdAt`, and `sortDirection` accepts `asc` or `desc`.
+
+Example:
+
+```text
+GET /api/products/search?name=laptop&minPrice=500&maxPrice=1500&page=0&size=10&sortBy=price&sortDirection=asc
+```
+
+The response contains a `content` array and pagination metadata (`page`, `size`, `totalElements`, `totalPages`, `first`, and `last`). The existing `GET /api/products` list endpoint remains unchanged.
 
 Create example:
 

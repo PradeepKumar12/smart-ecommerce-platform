@@ -71,6 +71,23 @@ class ProductServiceTest {
     }
 
     @Test
+    void searchRejectsInvertedPriceRangeBeforeQueryingRepository() {
+        assertThrows(InvalidProductSearchException.class,
+                () -> productService.search(null, new BigDecimal("20"), new BigDecimal("10"),
+                        0, 10, "name", "asc"));
+
+        verify(productRepository, never()).search(any(), any(), any(), any());
+    }
+
+    @Test
+    void searchRejectsUnsupportedSortField() {
+        assertThrows(InvalidProductSearchException.class,
+                () -> productService.search(null, null, null, 0, 10, "stockQuantity", "asc"));
+
+        verify(productRepository, never()).search(any(), any(), any(), any());
+    }
+
+    @Test
     void updateRejectsDuplicateNameUsedByAnotherProduct() {
         ProductRequest request = request("Phone", "Updated", "700.00", 4);
         Product product = new Product("Laptop", "Old", new BigDecimal("500.00"), 2);

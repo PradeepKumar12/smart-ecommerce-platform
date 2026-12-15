@@ -3,6 +3,7 @@ package com.pradeep.ecommerce.exception;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+import com.pradeep.ecommerce.product.InvalidProductSearchException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.FieldError;
@@ -12,6 +13,16 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    @ExceptionHandler(InvalidProductSearchException.class)
+    public ResponseEntity<ApiError> handleInvalidProductSearch(InvalidProductSearchException exception) {
+        ApiError error = new ApiError(
+                HttpStatus.BAD_REQUEST.value(),
+                "Bad Request",
+                exception.getMessage(),
+                Map.of());
+        return ResponseEntity.badRequest().body(error);
+    }
 
     @ExceptionHandler(ProductNotFoundException.class)
     public ResponseEntity<ApiError> handleNotFound(ProductNotFoundException exception) {

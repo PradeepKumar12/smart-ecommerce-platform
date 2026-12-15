@@ -2,6 +2,7 @@ package com.pradeep.ecommerce.product;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -10,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.math.BigDecimal;
+import java.util.Collections;
 
 import com.pradeep.ecommerce.exception.GlobalExceptionHandler;
 import com.pradeep.ecommerce.exception.ProductNotFoundException;
@@ -72,6 +74,51 @@ class ProductControllerTest {
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.status").value(404))
                 .andExpect(jsonPath("$.message").value("Product not found with id: 99"));
+    }
+
+    @Test
+    void searchReturnsPagedProductsAndPassesSearchOptions() throws Exception {
+        ProductResponse product = new ProductResponse(
+                1L, "Laptop Pro", "Office laptop", new BigDecimal("999.99"), 10, null, null);
+        when(productService.search("Laptop", new BigDecimal("500"), new BigDecimal("1500"),
+                1, 5, "price", "desc"))
+                .thenReturn(new ProductSearchResponse(
+                        Collections.singletonList(product), 1, 5, 6, 2, false, true));
+
+        mockMvc.perform(get("/api/products/search")
+                        .param("name", "Laptop")
+                        .param("minPrice", "500")
+                        .param("maxPrice", "1500")
+                        .param("page", "1")
+                        .param("size", "5")
+                        .param("sortBy", "price")
+                        .param("sortDirection", "desc"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].name").value("Laptop Pro"))
+                .andExpect(jsonPath("$.page").value(1))
+                .andExpect(jsonPath("$.size").value(5))
+                .andExpect(jsonPath("$.totalElements").value(6))
+                .andExpect(jsonPath("$.totalPages").value(2))
+                .andExpect(jsonPath("$.first").value(false))
+                .andExpect(jsonPath("$.last").value(true));
+
+        verify(productService).search("Laptop", new BigDecimal("500"), new BigDecimal("1500"),
+                1, 5, "price", "desc");
+    }
+
+    @Test
+    void searchReturnsBadRequestForInvalidBounds() throws Exception {
+        when(productService.search(null, new BigDecimal("20"), new BigDecimal("10"),
+                0, 10, "name", "asc"))
+                .thenThrow(new InvalidProductSearchException(
+                        "Minimum price must not exceed maximum price"));
+
+        mockMvc.perform(get("/api/products/search")
+                        .param("minPrice", "20")
+                        .param("maxPrice", "10"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(
+                        "Minimum price must not exceed maximum price"));
     }
 
     @Test
