@@ -16,11 +16,14 @@ import javax.persistence.ManyToOne;
 import javax.persistence.PrePersist;
 import javax.persistence.PreUpdate;
 import javax.persistence.Table;
+import javax.persistence.UniqueConstraint;
 
 import com.pradeep.ecommerce.order.Order;
 
 @Entity
-@Table(name = "payments")
+@Table(name = "payments",
+        uniqueConstraints = @UniqueConstraint(name = "uk_payments_order_key",
+                columnNames = {"order_id", "idempotency_key"}))
 public class Payment {
 
     @Id
@@ -31,7 +34,7 @@ public class Payment {
     @JoinColumn(name = "order_id", nullable = false)
     private Order order;
 
-    @Column(name = "idempotency_key", nullable = false, unique = true, length = 100)
+    @Column(name = "idempotency_key", nullable = false, length = 100)
     private String idempotencyKey;
 
     @Enumerated(EnumType.STRING)
@@ -45,6 +48,9 @@ public class Payment {
     @Column(nullable = false, length = 20)
     private PaymentStatus status;
 
+    @Column(name = "failure_reason", length = 255)
+    private String failureReason;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -56,11 +62,16 @@ public class Payment {
 
     public Payment(Order order, String idempotencyKey,
                    PaymentOperation operation, PaymentStatus status) {
+        this(order, idempotencyKey, operation, status, order.getTotalAmount());
+    }
+
+    public Payment(Order order, String idempotencyKey,
+                   PaymentOperation operation, PaymentStatus status, BigDecimal amount) {
         this.order = order;
         this.idempotencyKey = idempotencyKey;
         this.operation = operation;
-        this.amount = order.getTotalAmount();
-        this.status = status;
+        this.amount = amount;
+        setStatus(status);
     }
 
     @PrePersist
@@ -101,5 +112,18 @@ public class Payment {
 
     public void setStatus(PaymentStatus status) {
         this.status = status;
+        this.failureReason = status == PaymentStatus.FAILED ? "Simulated payment failure" : null;
+    }
+
+    public String getFailureReason() {
+        return failureReason;
+    }
+
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    public LocalDateTime getUpdatedAt() {
+        return updatedAt;
     }
 }

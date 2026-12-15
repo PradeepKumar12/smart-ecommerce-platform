@@ -48,6 +48,7 @@ public class SecurityConfig {
                 .antMatchers(HttpMethod.DELETE, "/api/products/**").hasRole("ADMIN")
                 .antMatchers("/api/cart/**").authenticated()
                 .antMatchers("/api/orders/**").authenticated()
+                .antMatchers(HttpMethod.POST, "/api/payments/*/refund").hasRole("ADMIN")
                 .anyRequest().authenticated()
                 .and()
                 .exceptionHandling()

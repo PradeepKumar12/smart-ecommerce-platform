@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -28,7 +29,9 @@ public class PaymentController {
     @PostMapping
     public ResponseEntity<ApiResponse<PaymentResponse>> initiate(
             Principal principal,
+            @RequestHeader(name = "Idempotency-Key", required = false) String key,
             @Valid @RequestBody PaymentRequest request) {
+        request.setIdempotencyKey(IdempotencyKey.resolve(key, request.getIdempotencyKey()));
         return ResponseEntity.ok(ApiResponse.success(paymentService.initiate(principal, request)));
     }
 
@@ -36,7 +39,9 @@ public class PaymentController {
     public ResponseEntity<ApiResponse<PaymentResponse>> retry(
             Principal principal,
             @PathVariable Long orderId,
+            @RequestHeader(name = "Idempotency-Key", required = false) String key,
             @Valid @RequestBody PaymentActionRequest request) {
+        request.setIdempotencyKey(IdempotencyKey.resolve(key, request.getIdempotencyKey()));
         return ResponseEntity.ok(ApiResponse.success(paymentService.retry(principal, orderId, request)));
     }
 
@@ -44,7 +49,12 @@ public class PaymentController {
     public ResponseEntity<ApiResponse<PaymentResponse>> refund(
             Principal principal,
             @PathVariable Long orderId,
-            @Valid @RequestBody RefundRequest request) {
+            @RequestHeader(name = "Idempotency-Key", required = false) String key,
+            @Valid @RequestBody(required = false) RefundRequest request) {
+        if (request == null) {
+            request = new RefundRequest();
+        }
+        request.setIdempotencyKey(IdempotencyKey.resolve(key, request.getIdempotencyKey()));
         return ResponseEntity.ok(ApiResponse.success(paymentService.refund(principal, orderId, request)));
     }
 

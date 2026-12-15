@@ -15,8 +15,11 @@ import java.util.Optional;
 import com.pradeep.ecommerce.exception.PaymentConflictException;
 import com.pradeep.ecommerce.order.Order;
 import com.pradeep.ecommerce.order.OrderRepository;
+import com.pradeep.ecommerce.order.OrderService;
+import com.pradeep.ecommerce.order.OrderStatus;
 import com.pradeep.ecommerce.user.User;
 import com.pradeep.ecommerce.user.UserRepository;
+import com.pradeep.ecommerce.user.UserRole;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -39,6 +42,9 @@ class PaymentServiceTest {
     @Mock
     private ApplicationEventPublisher eventPublisher;
 
+    @Mock
+    private OrderService orderService;
+
     private PaymentService paymentService;
     private Principal principal;
     private User user;
@@ -48,21 +54,19 @@ class PaymentServiceTest {
     void setUp() {
         paymentService = new PaymentService(
                 paymentRepository, orderRepository, userRepository, new PaymentMapper(),
-                eventPublisher);
+                eventPublisher, orderService);
         principal = () -> "buyer@example.com";
         user = mock(User.class);
         order = mock(Order.class);
-        when(user.getId()).thenReturn(7L);
-        when(order.getId()).thenReturn(12L);
         when(userRepository.findByEmailIgnoreCase("buyer@example.com"))
                 .thenReturn(Optional.of(user));
-        when(orderRepository.findByIdAndUserIdForUpdate(12L, 7L))
-                .thenReturn(Optional.of(order));
     }
 
     @Test
     void initiateStoresSimulatedSuccess() {
-        when(paymentRepository.findByIdempotencyKey("key-1")).thenReturn(Optional.empty());
+        stubOwnedOrder();
+        when(order.getStatus()).thenReturn(OrderStatus.PENDING);
+        when(paymentRepository.findByOrder_IdAndIdempotencyKey(12L, "key-1")).thenReturn(Optional.empty());
         when(order.getTotalAmount()).thenReturn(new BigDecimal("25.50"));
         when(paymentRepository.findFirstByOrder_IdOrderByIdDesc(12L)).thenReturn(Optional.empty());
         when(paymentRepository.save(any(Payment.class)))
@@ -76,13 +80,15 @@ class PaymentServiceTest {
         assertEquals(PaymentStatus.SUCCESS, response.getStatus());
         assertEquals(PaymentOperation.INITIATE, response.getOperation());
         assertEquals(new BigDecimal("25.50"), response.getAmount());
+        verify(orderService).confirmPayment(order);
         verify(eventPublisher).publishEvent(any(com.pradeep.ecommerce.notification.PaymentSuccessEvent.class));
     }
 
     @Test
     void repeatedInitiateWithSameKeyReturnsOriginalResult() {
+        stubOwnedOrder();
         Payment existing = mock(Payment.class);
-        when(paymentRepository.findByIdempotencyKey("key-1")).thenReturn(Optional.of(existing));
+        when(paymentRepository.findByOrder_IdAndIdempotencyKey(12L, "key-1")).thenReturn(Optional.of(existing));
         when(existing.getOrderId()).thenReturn(12L);
         when(existing.getOperation()).thenReturn(PaymentOperation.INITIATE);
         when(existing.getId()).thenReturn(2L);
@@ -99,8 +105,10 @@ class PaymentServiceTest {
 
     @Test
     void retryFailedPaymentCreatesSuccessfulRetry() {
+        stubOwnedOrder();
+        when(order.getStatus()).thenReturn(OrderStatus.PENDING);
         Payment previous = mock(Payment.class);
-        when(paymentRepository.findByIdempotencyKey("retry-1")).thenReturn(Optional.empty());
+        when(paymentRepository.findByOrder_IdAndIdempotencyKey(12L, "retry-1")).thenReturn(Optional.empty());
         when(paymentRepository.findFirstByOrder_IdOrderByIdDesc(12L))
                 .thenReturn(Optional.of(previous));
         when(order.getTotalAmount()).thenReturn(new BigDecimal("25.50"));
@@ -120,8 +128,10 @@ class PaymentServiceTest {
 
     @Test
     void retryRejectsSuccessfulPayment() {
+        stubOwnedOrder();
+        when(order.getStatus()).thenReturn(OrderStatus.PENDING);
         Payment previous = mock(Payment.class);
-        when(paymentRepository.findByIdempotencyKey("retry-1")).thenReturn(Optional.empty());
+        when(paymentRepository.findByOrder_IdAndIdempotencyKey(12L, "retry-1")).thenReturn(Optional.empty());
         when(paymentRepository.findFirstByOrder_IdOrderByIdDesc(12L))
                 .thenReturn(Optional.of(previous));
         when(previous.getStatus()).thenReturn(PaymentStatus.SUCCESS);
@@ -135,11 +145,17 @@ class PaymentServiceTest {
 
     @Test
     void refundSuccessfulPaymentCreatesRefundRecord() {
+        when(user.getRole()).thenReturn(UserRole.ADMIN);
+        when(order.getId()).thenReturn(12L);
+        when(order.getUser()).thenReturn(user);
+        when(user.getEmail()).thenReturn("buyer@example.com");
+        when(orderRepository.findByIdForUpdate(12L)).thenReturn(Optional.of(order));
         Payment previous = mock(Payment.class);
-        when(paymentRepository.findByIdempotencyKey("refund-1")).thenReturn(Optional.empty());
+        when(paymentRepository.findByOrder_IdAndIdempotencyKey(12L, "refund-1")).thenReturn(Optional.empty());
         when(paymentRepository.findFirstByOrder_IdOrderByIdDesc(12L))
                 .thenReturn(Optional.of(previous));
         when(previous.getStatus()).thenReturn(PaymentStatus.SUCCESS);
+        when(previous.getAmount()).thenReturn(new BigDecimal("25.50"));
         when(paymentRepository.save(any(Payment.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
         RefundRequest request = new RefundRequest();
@@ -153,15 +169,21 @@ class PaymentServiceTest {
 
     @Test
     void idempotencyKeyCannotBeReusedForDifferentOperation() {
+        stubOwnedOrder();
         Payment existing = mock(Payment.class);
-        when(paymentRepository.findByIdempotencyKey("key-1")).thenReturn(Optional.of(existing));
-        when(existing.getOrderId()).thenReturn(12L);
+        when(paymentRepository.findByOrder_IdAndIdempotencyKey(12L, "key-1")).thenReturn(Optional.of(existing));
         when(existing.getOperation()).thenReturn(PaymentOperation.INITIATE);
 
         assertThrows(
                 PaymentConflictException.class,
                 () -> paymentService.retry(
                         principal, 12L, retryRequest("key-1", SimulationMode.SUCCESS)));
+    }
+
+    private void stubOwnedOrder() {
+        when(user.getId()).thenReturn(7L);
+        when(order.getId()).thenReturn(12L);
+        when(orderRepository.findByIdAndUserIdForUpdate(12L, 7L)).thenReturn(Optional.of(order));
     }
 
     private PaymentRequest initiateRequest(String key, SimulationMode mode) {

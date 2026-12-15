@@ -58,7 +58,7 @@ The frontend Axios response interceptor extracts `data` from successful envelope
 | PUT | `/api/orders/{id}/status` | Authenticated owner may cancel a pending or confirmed order; ADMIN may advance or cancel eligible states on any order |
 | POST | `/api/payments` | Authenticated order owner |
 | POST | `/api/payments/{orderId}/retry` | Authenticated order owner |
-| POST | `/api/payments/{orderId}/refund` | Authenticated order owner |
+| POST | `/api/payments/{orderId}/refund` | ADMIN, for any order |
 | GET | `/api/payments/{orderId}` | Authenticated order owner |
 
 For protected routes, send `Authorization: Bearer <token>`. Login response data includes `token`, `tokenType`, `email`, and `role`.
@@ -79,6 +79,14 @@ An add for an existing product increases its quantity. Positive quantities are r
 An owner may change a pending or confirmed order to `CANCELLED`. An administrator may also advance `PENDING` to `CONFIRMED`, `CONFIRMED` to `SHIPPED`, and `SHIPPED` to `DELIVERED`. Other transitions, including a request to repeat the current status, return `409`. Status changes are serialized per order so cancellation restores inventory once. Cancelling an order does not automatically refund a simulated payment.
 
 Checkout's conditional stock update rejects insufficient inventory with `409` and identifies the product. Cancellation also returns `409` if restoring stock would exceed the integer capacity. A transactional inventory ledger records stock changes internally; this phase does not add a movement-history API.
+
+## Payments
+
+Send `Idempotency-Key` on initiation, retry, and refund. For compatibility, the `idempotencyKey` JSON field is also supported; when both are supplied they must match. Keys are 1-100 ASCII letters, digits, hyphens, or underscores. Missing, invalid, or mismatched keys return `400`. Keys are scoped to the order; replaying the same operation returns the original result, while reuse for another operation returns `409`.
+
+Initiate with `{"orderId":1,"simulationMode":"SUCCESS"}` or use `FAILED` for a deterministic decline. The authenticated order owner may initiate only a pending order and retry only a failed latest attempt with `{"simulationMode":"SUCCESS"}` or `{"simulationMode":"FAILED"}`. Payment amounts come from the order. Success confirms the order atomically. An administrator can refund a successful latest attempt with a header and no body. Responses include status, amount, operation, key, failure reason, and timestamps. Missing or unowned orders return `404`; invalid transitions return `409`.
+
+Attempts and refunds are separate records: the refund record is `REFUNDED`, and the original `SUCCESS` remains unchanged so its original response can be replayed. Cancellation does not refund and refund does not cancel an order. Historical successful payments on pending orders are not reconciled by V9.
 
 ## Product validation
 

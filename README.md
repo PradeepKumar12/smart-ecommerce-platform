@@ -219,30 +219,31 @@ Checkout is transactional. It snapshots product IDs, names, current prices, quan
 
 ## Payment APIs
 
-Payment endpoints require a valid Bearer token and only operate on orders owned by the authenticated user. All payment results are simulated locally; no external payment gateway is contacted.
+Payment endpoints require a valid Bearer token. Initiation, retry, and reads are restricted to the order owner; refunds require an administrator. All results are deterministic simulations; no external payment gateway is contacted.
 
 | Method | Endpoint | Description |
 |---|---|---|
 | POST | `/api/payments` | Initiate a simulated payment |
 | POST | `/api/payments/{orderId}/retry` | Retry the latest failed payment |
-| POST | `/api/payments/{orderId}/refund` | Refund the latest successful payment |
+| POST | `/api/payments/{orderId}/refund` | ADMIN: refund the latest successful payment |
 | GET | `/api/payments/{orderId}` | Get latest payment result |
 
-Initiate example:
+Initiate example with header `Idempotency-Key: order-1-attempt-1`:
 
 ```json
 {
   "orderId": 1,
-  "idempotencyKey": "order-1-attempt-1",
   "simulationMode": "SUCCESS"
 }
 ```
 
-Set `simulationMode` to `FAILED` to simulate a decline. Retry accepts a new key and simulation mode; refund accepts a new idempotency key. Reusing an idempotency key for the same operation returns the original payment result, while using it for another order or operation returns HTTP 409.
+Set `simulationMode` to `FAILED` to simulate a decline. The amount is always taken from the order. A successful initiation or retry confirms a pending order in the same transaction. Retry requires a failed latest attempt; an admin refund requires a successful latest attempt. Refund accepts the header without a request body. The legacy `idempotencyKey` body field is also accepted; if both are provided, they must match. Keys contain 1-100 letters, numbers, hyphens or underscores. Repeating a key for the same order and operation returns the original result, even if the order has since changed; using it for another operation on that order returns `409`. The same key may be used for a different order.
+
+Flyway V9 scopes key uniqueness to the order and adds failure reasons. Payment attempts are append-only: a refund creates a `REFUNDED` record with the original amount, while the original `SUCCESS` record remains for replay and audit. Financial reports must subtract refunds rather than summing all successful rows as net revenue. Cancellation does not automatically refund, and refund does not change order or inventory status. Existing successful payments with pending orders are not automatically reconciled by the migration. MySQL migration compatibility has not been verified.
 
 ## Notifications
 
-Order checkout, successful payment, and order status changes publish Spring application events. `NotificationService` handles these events after the originating transaction commits and logs simulated email messages locally. No email provider or external service is contacted.
+Order checkout, payment success, payment failure, payment refund, and order status changes publish Spring application events. The existing `NotificationService` handles checkout, success, and order status events after commit and logs simulated email messages locally. Failure and refund notification handlers are deferred to Phase 9. No email provider or external service is contacted.
 
 ## React Frontend
 

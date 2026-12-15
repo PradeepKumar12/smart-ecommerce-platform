@@ -62,6 +62,10 @@ Flyway V4 creates orders and order items; V7 widens the product-name snapshot. C
 
 Flyway V8 creates `inventory_movements` and records an opening balance for existing positive stock. Conditional database updates deduct or restore stock atomically, and each successful change writes a movement in the same transaction. Checkout and cancellation process products in ID order to reduce deadlocks. Catalog stock changes lock the product row and record the difference. Product IDs remain in the ledger after product deletion; order-related entries reference the order. The ledger covers changes after V8, not earlier history.
 
+Flyway V9 replaces globally unique payment keys with uniqueness per order and adds a nullable failure reason. Payment operations lock the order before checking replay and transitions. Payment success and order confirmation commit together. Refunds are append-only records referencing the order and copying the successful amount; reporting must account for both the original success and refund. Existing success records with pending orders are not reconciled automatically. V9's MySQL branch has not been verified on MySQL.
+
+Payment success, failure and refund events are published within the transaction. Existing success notifications run after commit; failure and refund listeners are deferred. Application events are in-process and are not a durable outbox.
+
 ## Production limitations and follow-up
 
 - H2 remains the only bundled JDBC driver; the `prod` profile is configuration groundwork, not a turnkey production deployment.

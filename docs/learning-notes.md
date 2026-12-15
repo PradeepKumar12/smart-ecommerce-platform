@@ -15,3 +15,6 @@
 - Persisting product names and prices on order items preserves purchase-time history when catalog details later change.
 - A transaction rolls back earlier inventory deductions when checkout fails; locking the order before a status transition prevents concurrent cancellations from restoring stock twice.
 - A conditional SQL update checks and changes stock in one operation, avoiding stale ORM entity state during concurrent checkout. The inventory ledger and stock change commit or roll back together.
+- Scope idempotency keys to the resource and lock that resource before checking a replay or creating a payment; retain the original result when later operations occur.
+- Append-only refund records preserve the successful attempt for audit, but financial reports must subtract refunds to avoid overstating revenue.
+- Transactional event listeners can defer notifications until commit, but in-process events are not durable across process failures.

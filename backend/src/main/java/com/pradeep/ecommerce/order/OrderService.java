@@ -103,12 +103,21 @@ public class OrderService {
                 ? orderRepository.findByIdForUpdate(orderId)
                 : orderRepository.findByIdAndUserIdForUpdate(orderId, user.getId()))
                 .orElseThrow(() -> new OrderNotFoundException(orderId));
+        return new OrderResponse(transition(order, request.getStatus(), administrator));
+    }
+
+    @Transactional
+    public void confirmPayment(Order order) {
+        transition(order, OrderStatus.CONFIRMED, true);
+    }
+
+    private Order transition(Order order, OrderStatus requested, boolean administrator) {
         OrderStatus previousStatus = order.getStatus();
-        if (!isStatusTransitionAllowed(previousStatus, request.getStatus(), administrator)) {
-            throw new InvalidOrderStatusTransitionException(previousStatus, request.getStatus());
+        if (!isStatusTransitionAllowed(previousStatus, requested, administrator)) {
+            throw new InvalidOrderStatusTransitionException(previousStatus, requested);
         }
         if (previousStatus != OrderStatus.CANCELLED
-                && request.getStatus() == OrderStatus.CANCELLED) {
+                && requested == OrderStatus.CANCELLED) {
             List<OrderItem> stockOrder = order.getItems().stream()
                     .sorted(Comparator.comparing(item -> item.getProductId()))
                     .collect(Collectors.toList());
@@ -116,14 +125,14 @@ public class OrderService {
                 inventoryService.restore(item.getProductId(), item.getQuantity(), order.getId());
             }
         }
-        order.setStatus(request.getStatus());
+        order.setStatus(requested);
         Order saved = orderRepository.save(order);
         eventPublisher.publishEvent(new OrderStatusChangedEvent(
                 saved.getId(),
                 saved.getUser().getEmail(),
                 previousStatus,
-                request.getStatus()));
-        return new OrderResponse(saved);
+                requested));
+        return saved;
     }
 
     private boolean isStatusTransitionAllowed(OrderStatus current, OrderStatus requested,

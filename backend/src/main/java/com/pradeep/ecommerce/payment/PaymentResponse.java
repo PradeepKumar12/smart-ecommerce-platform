@@ -1,6 +1,7 @@
 package com.pradeep.ecommerce.payment;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 public class PaymentResponse {
 
@@ -10,6 +11,9 @@ public class PaymentResponse {
     private final PaymentStatus status;
     private final String idempotencyKey;
     private final PaymentOperation operation;
+    private final String failureReason;
+    private final LocalDateTime createdAt;
+    private final LocalDateTime updatedAt;
 
     public PaymentResponse(Payment payment) {
         this.id = payment.getId();
@@ -18,6 +22,9 @@ public class PaymentResponse {
         this.status = payment.getStatus();
         this.idempotencyKey = payment.getIdempotencyKey();
         this.operation = payment.getOperation();
+        this.failureReason = payment.getFailureReason();
+        this.createdAt = payment.getCreatedAt();
+        this.updatedAt = payment.getUpdatedAt();
     }
 
     public Long getId() {
@@ -42,5 +49,17 @@ public class PaymentResponse {
 
     public PaymentOperation getOperation() {
         return operation;
+    }
+
+    public String getFailureReason() {
+        return failureReason;
+    }
+
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    public LocalDateTime getUpdatedAt() {
+        return updatedAt;
     }
 }

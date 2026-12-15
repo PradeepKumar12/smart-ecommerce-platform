@@ -6,11 +6,13 @@ import java.util.Map;
 import javax.validation.ConstraintViolationException;
 
 import com.pradeep.ecommerce.product.InvalidProductSearchException;
+import com.pradeep.ecommerce.payment.InvalidIdempotencyKeyException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -162,6 +164,18 @@ public class GlobalExceptionHandler {
                 exception.getMessage(),
                 Map.of());
         return ResponseEntity.status(HttpStatus.CONFLICT).body(error);
+    }
+
+    @ExceptionHandler(InvalidIdempotencyKeyException.class)
+    public ResponseEntity<ApiError> handleInvalidIdempotencyKey(InvalidIdempotencyKeyException exception) {
+        return badRequest("Validation failed", Map.of("idempotencyKey", exception.getMessage()));
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ApiError> handleAccessDenied(AccessDeniedException exception) {
+        ApiError error = new ApiError(
+                HttpStatus.FORBIDDEN.value(), "Forbidden", "Access is denied", Map.of());
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(error);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

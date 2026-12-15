@@ -44,3 +44,12 @@
 
 15. **Why keep inventory movements in the same transaction as stock changes?**
     A rollback must remove both the stock update and its audit entry.
+
+16. **How do payment requests remain idempotent under concurrency?**
+    The order row is locked before checking the order-scoped key, and a database uniqueness constraint protects the same pair.
+
+17. **Why store refunds separately from successful payment attempts?**
+    It preserves the original response and amount for replay and audit; net revenue must subtract refunds.
+
+18. **Why handle notifications after transaction commit?**
+    A rolled-back payment must not trigger a successful notification; an outbox is needed for durable delivery.
