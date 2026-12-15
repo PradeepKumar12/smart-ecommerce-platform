@@ -199,7 +199,7 @@ Status values:
 - `DELIVERED`
 - `CANCELLED`
 
-Customers can cancel only a pending order; administrator status changes follow the permitted order lifecycle. Cancelled and delivered orders are terminal. Customer cancellation example:
+Customers can cancel their own pending or confirmed orders; administrators may advance or cancel eligible orders. The only other transitions are `PENDING` -> `CONFIRMED` -> `SHIPPED` -> `DELIVERED`. Repeated or invalid transitions return `409`; cancelled and delivered orders are terminal. Customer cancellation example:
 
 ```json
 {
@@ -207,7 +207,7 @@ Customers can cancel only a pending order; administrator status changes follow t
 }
 ```
 
-Checkout is transactional. It snapshots cart items into order items, clears the cart, and leaves the order in `PENDING` status. Customers can update only their own pending orders by cancelling them; administrators can advance eligible statuses on any order.
+Checkout is transactional. It snapshots product IDs, names, current prices, quantities and subtotals into order items, clears the cart, and leaves the order in `PENDING` status. A failed checkout rolls back stock deductions and preserves the cart. Orders and history are scoped to the authenticated user; an unowned order returns `404`. Cancellation restores stock but does not automatically refund a simulated payment.
 
 ## Inventory Rules
 

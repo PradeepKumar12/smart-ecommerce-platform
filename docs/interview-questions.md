@@ -32,3 +32,9 @@
 
 11. **How are cart item operations scoped to an owner?**
     The service loads the cart for the authenticated principal and searches only that cart's items, returning `404` when an item is not present there.
+
+12. **Why snapshot product details in an order item?**
+    Later catalog updates must not rewrite the product name or price agreed at checkout.
+
+13. **Why lock an order before cancelling it?**
+    Concurrent requests must not both observe a cancellable status and restore the same stock twice.

@@ -55,7 +55,7 @@ The frontend Axios response interceptor extracts `data` from successful envelope
 | POST | `/api/orders/checkout` | Authenticated owner |
 | GET | `/api/orders` | Authenticated owner |
 | GET | `/api/orders/{id}` | Authenticated owner |
-| PUT | `/api/orders/{id}/status` | Authenticated owner may cancel a pending order; ADMIN may advance eligible states on any order |
+| PUT | `/api/orders/{id}/status` | Authenticated owner may cancel a pending or confirmed order; ADMIN may advance or cancel eligible states on any order |
 | POST | `/api/payments` | Authenticated order owner |
 | POST | `/api/payments/{orderId}/retry` | Authenticated order owner |
 | POST | `/api/payments/{orderId}/refund` | Authenticated order owner |
@@ -71,6 +71,12 @@ Both registration endpoints require a password of 8-72 characters containing an 
 The authenticated principal determines the cart owner; requests do not select a user. `GET /api/cart` creates an empty cart if necessary. Add an item with `{"productId":1,"quantity":2}`; update its quantity with `{"quantity":3}`. Update and delete paths use the product ID, not the cart-item ID. They return `404` when that product is not in the caller's cart, including when it exists only in another user's cart.
 
 An add for an existing product increases its quantity. Positive quantities are required (`400` otherwise), and the resulting quantity may not exceed current stock (`409`); a missing product returns `404`. These checks do not reserve stock, so checkout must verify stock again. Responses retain the existing success envelope, with `data.items` containing `price`, `quantity`, and `subtotal`, and `data.total` containing the sum of subtotals. Prices reflect the current product price.
+
+## Orders
+
+`POST /api/orders/checkout` checks out the authenticated user's cart and returns `201` with the order and a `Location` header. Empty carts return `400`; insufficient stock returns `409`. Checkout snapshots each product ID, name, current unit price, quantity and `subtotal`; the server computes `totalAmount`. Stock deductions, order creation and cart clearing commit together. `GET /api/orders` lists only the caller's orders, newest first; `GET /api/orders/{id}` returns `404` for missing or unowned orders.
+
+An owner may change a pending or confirmed order to `CANCELLED`. An administrator may also advance `PENDING` to `CONFIRMED`, `CONFIRMED` to `SHIPPED`, and `SHIPPED` to `DELIVERED`. Other transitions, including a request to repeat the current status, return `409`. Status changes are serialized per order so cancellation restores inventory once. Cancelling an order does not automatically refund a simulated payment.
 
 ## Product validation
 

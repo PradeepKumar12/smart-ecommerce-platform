@@ -42,7 +42,7 @@ Error responses retain the established `timestamp`, `status`, `error`, `message`
 - Public catalog reads and authentication endpoints are unauthenticated.
 - Product create/update/delete and user enumeration require `ROLE_ADMIN`.
 - A customer may fetch only their own user record and only their own cart, orders, and payments.
-- Customers may cancel only their own pending orders. Admins may advance eligible orders through the permitted progression; cancelled and delivered orders are terminal.
+- Customers may cancel their own pending or confirmed orders. Admins may advance eligible orders through the permitted progression; cancelled and delivered orders are terminal.
 - Security is stateless and uses JWT bearer tokens. CSRF is disabled for this stateless API; frame embedding is restricted to same-origin for the optional local H2 console.
 - Authentication/authorization failures return the same JSON error shape as other API errors.
 - Notification logs omit email addresses and payment amounts.
@@ -57,6 +57,8 @@ The existing V1 migration uses H2 identity syntax, so MySQL mode alone does not 
 Flyway V7 widens product name and description columns and the order-item name snapshot, retaining historical values and existing price constraints.
 
 Flyway V3 already creates the one-cart-per-user and one-line-per-cart/product constraints and requires positive item quantities. Cart mutations check current product stock but do not reserve it; the separate checkout transaction performs the hard stock check. Cart reads create an empty cart in a writable transaction when one does not yet exist.
+
+Flyway V4 creates orders and order items; V7 widens the product-name snapshot. Checkout saves price and name snapshots, deducts stock and clears the cart in one transaction. Order status mutations lock the order row, including when initiated by an administrator, before checking the transition and restoring stock. A cancellation does not automatically refund a payment.
 
 ## Production limitations and follow-up
 

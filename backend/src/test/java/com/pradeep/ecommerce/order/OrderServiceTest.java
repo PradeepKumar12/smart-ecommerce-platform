@@ -8,7 +8,9 @@ import static org.mockito.Mockito.when;
 
 import java.security.Principal;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import com.pradeep.ecommerce.cart.Cart;
 import com.pradeep.ecommerce.cart.CartRepository;
@@ -16,6 +18,7 @@ import com.pradeep.ecommerce.exception.EmptyCartException;
 import com.pradeep.ecommerce.exception.InvalidOrderStatusTransitionException;
 import com.pradeep.ecommerce.exception.OrderNotFoundException;
 import com.pradeep.ecommerce.inventory.InventoryService;
+import com.pradeep.ecommerce.notification.OrderStatusChangedEvent;
 import com.pradeep.ecommerce.user.User;
 import com.pradeep.ecommerce.user.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -82,24 +85,27 @@ class OrderServiceTest {
     @Test
     void administratorAdvancesOrderStatus() {
         User user = mock(User.class);
-        when(user.getId()).thenReturn(1L);
-        when(user.getEmail()).thenReturn("pradeep@example.com");
-        Order order = new Order(user);
+        User owner = mock(User.class);
+        when(owner.getId()).thenReturn(2L);
+        when(owner.getEmail()).thenReturn("owner@example.com");
+        Order order = new Order(owner);
         when(userRepository.findByEmailIgnoreCase("pradeep@example.com"))
                 .thenReturn(Optional.of(user));
-        when(orderRepository.findById(5L)).thenReturn(Optional.of(order));
+        when(orderRepository.findByIdForUpdate(5L)).thenReturn(Optional.of(order));
         when(orderRepository.save(order)).thenReturn(order);
         OrderStatusRequest request = new OrderStatusRequest();
         request.setStatus(OrderStatus.CONFIRMED);
 
-        OrderResponse response = orderService.updateStatus(principal, 5L, request, true);
+        List<Object> events = new ArrayList<>();
+        OrderService service = new OrderService(
+                orderRepository, cartRepository, userRepository, inventoryService, events::add);
+        OrderResponse response = service.updateStatus(principal, 5L, request, true);
 
         assertEquals(OrderStatus.CONFIRMED, order.getStatus());
         assertEquals(OrderStatus.CONFIRMED, response.getStatus());
         verify(orderRepository).save(order);
-        verify(eventPublisher).publishEvent(
-                org.mockito.ArgumentMatchers.any(
-                        com.pradeep.ecommerce.notification.OrderStatusChangedEvent.class));
+        assertEquals(1, events.size());
+        assertEquals("owner@example.com", ((OrderStatusChangedEvent) events.get(0)).getRecipientEmail());
     }
 
     @Test
@@ -109,7 +115,7 @@ class OrderServiceTest {
         Order order = new Order(user);
         when(userRepository.findByEmailIgnoreCase("pradeep@example.com"))
                 .thenReturn(Optional.of(user));
-        when(orderRepository.findByIdAndUserId(5L, 1L)).thenReturn(Optional.of(order));
+        when(orderRepository.findByIdAndUserIdForUpdate(5L, 1L)).thenReturn(Optional.of(order));
         OrderStatusRequest request = new OrderStatusRequest();
         request.setStatus(OrderStatus.CONFIRMED);
 
@@ -125,11 +131,58 @@ class OrderServiceTest {
         order.setStatus(OrderStatus.CANCELLED);
         when(userRepository.findByEmailIgnoreCase("pradeep@example.com"))
                 .thenReturn(Optional.of(user));
-        when(orderRepository.findByIdAndUserId(5L, 1L)).thenReturn(Optional.of(order));
+        when(orderRepository.findByIdAndUserIdForUpdate(5L, 1L)).thenReturn(Optional.of(order));
         OrderStatusRequest request = new OrderStatusRequest();
         request.setStatus(OrderStatus.PENDING);
 
         assertThrows(InvalidOrderStatusTransitionException.class,
                 () -> orderService.updateStatus(principal, 5L, request));
+    }
+
+    @Test
+    void everyStatusPairFollowsTheRoleSpecificTransitionRules() {
+        Set<String> allowedForAdmin = Set.of(
+                "PENDING:CONFIRMED", "CONFIRMED:SHIPPED", "SHIPPED:DELIVERED",
+                "PENDING:CANCELLED", "CONFIRMED:CANCELLED");
+        Set<String> allowedForOwner = Set.of("PENDING:CANCELLED", "CONFIRMED:CANCELLED");
+        for (boolean administrator : new boolean[] {false, true}) {
+            for (OrderStatus current : OrderStatus.values()) {
+                for (OrderStatus requested : OrderStatus.values()) {
+                    String transition = current + ":" + requested;
+                    boolean allowed = (administrator ? allowedForAdmin : allowedForOwner).contains(transition);
+                    assertTransition(current, requested, administrator, allowed);
+                }
+            }
+        }
+    }
+
+    private void assertTransition(OrderStatus current, OrderStatus requested,
+                                  boolean administrator, boolean allowed) {
+        OrderRepository orders = mock(OrderRepository.class);
+        UserRepository users = mock(UserRepository.class);
+        User actor = mock(User.class);
+        User owner = mock(User.class);
+        Order order = new Order(owner);
+        order.setStatus(current);
+        when(users.findByEmailIgnoreCase("pradeep@example.com")).thenReturn(Optional.of(actor));
+        if (administrator) {
+            when(orders.findByIdForUpdate(5L)).thenReturn(Optional.of(order));
+        } else {
+            when(actor.getId()).thenReturn(1L);
+            when(orders.findByIdAndUserIdForUpdate(5L, 1L)).thenReturn(Optional.of(order));
+        }
+        OrderService service = new OrderService(orders, cartRepository, users, inventoryService, eventPublisher);
+        OrderStatusRequest request = new OrderStatusRequest();
+        request.setStatus(requested);
+        String context = (administrator ? "admin " : "owner ") + current + " -> " + requested;
+        if (allowed) {
+            when(owner.getId()).thenReturn(2L);
+            when(owner.getEmail()).thenReturn("owner@example.com");
+            when(orders.save(order)).thenReturn(order);
+            assertEquals(requested, service.updateStatus(principal, 5L, request, administrator).getStatus(), context);
+        } else {
+            assertThrows(InvalidOrderStatusTransitionException.class,
+                    () -> service.updateStatus(principal, 5L, request, administrator), context);
+        }
     }
 }

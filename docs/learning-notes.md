@@ -12,3 +12,5 @@
 - Password complexity is validated at registration; enforcing a new registration policy during login would lock out existing users.
 - A database uniqueness constraint resolves concurrent registration races; duplicate-key errors are checked after rollback and translated to a conflict only when the email exists.
 - Cart stock checks are advisory: stock can change before checkout, so only checkout's transactional inventory check can prevent overselling. Merge quantities must be added without integer overflow before comparing against stock.
+- Persisting product names and prices on order items preserves purchase-time history when catalog details later change.
+- A transaction rolls back earlier inventory deductions when checkout fails; locking the order before a status transition prevents concurrent cancellations from restoring stock twice.

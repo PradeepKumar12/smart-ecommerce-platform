@@ -93,8 +93,8 @@ public class OrderService {
                                       OrderStatusRequest request, boolean administrator) {
         User user = getUser(principal);
         Order order = (administrator
-                ? orderRepository.findById(orderId)
-                : orderRepository.findByIdAndUserId(orderId, user.getId()))
+                ? orderRepository.findByIdForUpdate(orderId)
+                : orderRepository.findByIdAndUserIdForUpdate(orderId, user.getId()))
                 .orElseThrow(() -> new OrderNotFoundException(orderId));
         OrderStatus previousStatus = order.getStatus();
         if (!isStatusTransitionAllowed(previousStatus, request.getStatus(), administrator)) {
@@ -108,24 +108,19 @@ public class OrderService {
         }
         order.setStatus(request.getStatus());
         Order saved = orderRepository.save(order);
-        if (previousStatus != request.getStatus()) {
-            eventPublisher.publishEvent(new OrderStatusChangedEvent(
-                    saved.getId(),
-                    user.getEmail(),
-                    previousStatus,
-                    request.getStatus()));
-        }
+        eventPublisher.publishEvent(new OrderStatusChangedEvent(
+                saved.getId(),
+                saved.getUser().getEmail(),
+                previousStatus,
+                request.getStatus()));
         return new OrderResponse(saved);
     }
 
     private boolean isStatusTransitionAllowed(OrderStatus current, OrderStatus requested,
                                               boolean administrator) {
-        if (current == requested) {
-            return true;
-        }
         if (requested == OrderStatus.CANCELLED) {
             return current == OrderStatus.PENDING
-                    || (administrator && current == OrderStatus.CONFIRMED);
+                    || current == OrderStatus.CONFIRMED;
         }
         if (!administrator) {
             return false;
