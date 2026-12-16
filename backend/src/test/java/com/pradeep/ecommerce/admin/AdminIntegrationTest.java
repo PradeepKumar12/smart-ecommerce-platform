@@ -98,6 +98,24 @@ class AdminIntegrationTest {
                 .andExpect(jsonPath("$.message").value("An administrator cannot disable their own account"));
     }
 
+    @Test
+    void orderAndPaymentFiltersRejectInvertedDateRanges() throws Exception {
+        mockMvc.perform(get("/api/admin/orders")
+                        .param("from", "2026-02-01")
+                        .param("to", "2026-01-31")
+                        .header("Authorization", bearer(admin)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("Bad Request"))
+                .andExpect(jsonPath("$.message").value("From date must not be after to date"));
+
+        mockMvc.perform(get("/api/admin/payments")
+                        .param("from", "2026-02-01")
+                        .param("to", "2026-01-31")
+                        .header("Authorization", bearer(admin)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("Bad Request"));
+    }
+
     private String bearer(User user) {
         return "Bearer " + jwtService.generateToken(user);
     }

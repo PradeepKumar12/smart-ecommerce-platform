@@ -100,6 +100,7 @@ public class SecurityConfig {
                 HttpMethod.PATCH.name(), HttpMethod.DELETE.name(), HttpMethod.OPTIONS.name()));
         configuration.setAllowedHeaders(Arrays.asList(
                 HttpHeaders.AUTHORIZATION, HttpHeaders.CONTENT_TYPE, "Idempotency-Key"));
+        configuration.setExposedHeaders(Arrays.asList(RequestIdFilter.HEADER_NAME));
         configuration.setAllowCredentials(false);
         configuration.setMaxAge(3600L);
 

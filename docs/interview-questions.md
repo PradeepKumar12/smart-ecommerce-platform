@@ -122,3 +122,12 @@
 
 41. **What does a Compose health check establish?**
     It gives Compose a readiness signal before starting dependent services. Its value depends on the probe: checking a database query is stronger than checking only an open port, and actual container health still needs runtime verification.
+
+42. **How does request correlation work without trusting the caller?**
+    A servlet filter generates a UUID for each request instead of accepting a caller-provided ID. It returns the value in `X-Request-ID`, places it in MDC for log correlation, and restores MDC state after the request so pooled threads do not leak context.
+
+43. **Why is this project not yet production-ready despite passing local tests?**
+    Local tests verify the H2-backed application and frontend, not MySQL migration compatibility, container runtime, TLS, backups, monitoring, production load, or deployment operations. Spring Boot 2.7.18 is also past open-source support, and no Java dependency CVE scan has been completed.
+
+44. **Why reject an inverted report date range at the service boundary?**
+    A `from` date later than `to` is invalid regardless of which controller calls the report. Service-level validation prevents it from silently returning an empty page and keeps both order and payment report behavior consistent.

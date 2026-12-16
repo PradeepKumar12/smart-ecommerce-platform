@@ -8,6 +8,8 @@ The setup uses a local H2 TCP server and persistent named volume; it does not ad
 
 The application verification run for this phase passed `mvn clean verify` (143 tests) and frontend tests (34), build, and lint. These run outside Docker and do not verify container images or networking.
 
+The backend generates an `X-Request-ID` response header and writes the generated value as `request_id` in its console log pattern. Client-provided request IDs are not trusted. For the Phase 21 production checklist and outstanding deployment prerequisites, see [production-readiness.md](production-readiness.md).
+
 ## Prerequisites and environment
 
 Install Docker Desktop or another local Docker Engine with Docker Compose v2. From the repository root, copy `.env.example` to `.env` and set `JWT_SECRET` to a cryptographically random value of at least 32 UTF-8 bytes. `ADMIN_EMAIL` and `ADMIN_PASSWORD` are optional; set both only when provisioning a local admin account. Never commit `.env`.

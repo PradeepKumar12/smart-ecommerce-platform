@@ -307,6 +307,8 @@ The Phase 17 static-analysis, test-coverage and dependency-review results are in
 
 Phase 18 security controls and remaining risks are documented in [docs/security-review.md](docs/security-review.md). Configure `CORS_ALLOWED_ORIGINS` as a comma-separated exact origin allowlist when the frontend calls the backend directly; bearer-token CORS does not enable credentials.
 
+Phase 21 production-readiness findings, per-check status, and outstanding blockers are recorded in [docs/production-readiness.md](docs/production-readiness.md). Backend responses include a generated `X-Request-ID` header for request/log correlation; client-supplied IDs are ignored.
+
 ## Local Docker Deployment
 
 Docker configuration is provided for local use: a Java 11 non-root backend, a React/Nginx frontend with `/api` proxying, and a persistent H2 TCP database on the private Compose network. See [docs/deployment.md](docs/deployment.md) for environment setup, build/run/stop commands, logs, health checks, and troubleshooting. Docker and Compose were unavailable when the files were prepared, so image builds, container startup, migrations in containers, health checks, and networking are **UNVERIFIED**.

@@ -28,6 +28,7 @@ import com.pradeep.ecommerce.payment.PaymentRefundAllocationProjection;
 import com.pradeep.ecommerce.payment.PaymentRepository;
 import com.pradeep.ecommerce.payment.PaymentResponse;
 import com.pradeep.ecommerce.payment.PaymentStatus;
+import com.pradeep.ecommerce.product.InvalidProductSearchException;
 import com.pradeep.ecommerce.product.Product;
 import com.pradeep.ecommerce.product.ProductRepository;
 import com.pradeep.ecommerce.seller.SellerProfile;
@@ -182,6 +183,7 @@ public class AdminService {
                                                        LocalDate from,
                                                        LocalDate to) {
         validatePagination(page, size);
+        validateDateRange(from, to);
         LocalDateTime fromTime = from == null ? null : from.atStartOfDay();
         LocalDateTime toTime = to == null ? null : to.atTime(LocalTime.MAX);
         Page<Order> orders = orderRepository.findAdminOrders(
@@ -223,6 +225,7 @@ public class AdminService {
                                                            LocalDate to,
                                                            com.pradeep.ecommerce.payment.PaymentMapper paymentMapper) {
         validatePagination(page, size);
+        validateDateRange(from, to);
         LocalDateTime fromTime = from == null ? null : from.atStartOfDay();
         LocalDateTime toTime = to == null ? null : to.atTime(LocalTime.MAX);
         Page<Payment> payments =
@@ -296,6 +299,12 @@ public class AdminService {
         if (size < 1 || size > 100) {
             throw new com.pradeep.ecommerce.product.InvalidProductSearchException(
                     "Page size must be between 1 and 100");
+        }
+    }
+
+    private void validateDateRange(LocalDate from, LocalDate to) {
+        if (from != null && to != null && from.isAfter(to)) {
+            throw new InvalidProductSearchException("From date must not be after to date");
         }
     }
 }

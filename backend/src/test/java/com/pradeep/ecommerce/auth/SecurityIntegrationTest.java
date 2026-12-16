@@ -1,5 +1,8 @@
 package com.pradeep.ecommerce.auth;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
@@ -75,6 +78,22 @@ class SecurityIntegrationTest {
                 .andExpect(jsonPath("$.data.id").value(customer.getId()))
                 .andExpect(jsonPath("$.data.email").value(customer.getEmail()))
                 .andExpect(jsonPath("$.data.password").doesNotExist());
+    }
+
+    @Test
+    void requestIdIsGeneratedForResponsesAndExposedToCorsClients() throws Exception {
+        String requestId = mockMvc.perform(get("/api/health")
+                        .header("Origin", "http://localhost:5173")
+                        .header("X-Request-ID", "client-controlled"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Access-Control-Expose-Headers", "X-Request-ID"))
+                .andReturn()
+                .getResponse()
+                .getHeader("X-Request-ID");
+
+        assertNotNull(requestId);
+        assertNotEquals("client-controlled", requestId);
+        assertDoesNotThrow(() -> UUID.fromString(requestId));
     }
 
     @Test
@@ -285,6 +304,9 @@ class SecurityIntegrationTest {
         mockMvc.perform(get("/v3/api-docs"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.info.title").value("Smart E-Commerce Platform API"))
+                .andExpect(jsonPath("$.components.securitySchemes.bearerAuth.type").value("http"))
+                .andExpect(jsonPath("$.components.securitySchemes.bearerAuth.scheme").value("bearer"))
+                .andExpect(jsonPath("$.components.securitySchemes.bearerAuth.bearerFormat").value("JWT"))
                 .andExpect(jsonPath("$.paths['/api/products/search']").exists());
     }
 

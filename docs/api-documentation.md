@@ -32,6 +32,10 @@ Validation/domain error:
 
 The frontend Axios response interceptor extracts `data` from successful envelopes. It does not modify error payloads.
 
+Every backend response includes a generated `X-Request-ID` header. The value is also added to the backend's `request_id` logging field; callers cannot choose the ID. Browser clients may read the response header because it is exposed through CORS for configured origins. Include the ID when reporting a problem so operators can correlate it with application logs.
+
+The dev-profile OpenAPI document describes JWT bearer authentication using the `bearerAuth` HTTP security scheme. Send `Authorization: Bearer <token>` for protected endpoints. OpenAPI and Swagger UI are disabled outside development.
+
 ## Endpoints
 
 | Method | Path | Access |

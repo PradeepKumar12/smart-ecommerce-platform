@@ -14,6 +14,142 @@ The React + TypeScript frontend separates customer screens from shared authentic
 
 Checkout creates an order before simulating payment. Unconfirmed payment keys and their requested outcomes are stored per user and order in tab-scoped session storage to support replay and reconciliation. This recovery does not survive clearing the tab or switching devices; order creation is not idempotent, and cancellation does not automatically refund payment.
 
+## Module diagram
+
+```mermaid
+flowchart LR
+    Browser["Browser"]
+    UI["React UI<br/>customer / seller / admin"]
+    API["Shared API service<br/>Axios + JWT interceptor"]
+    Security["Spring Security<br/>JWT + role checks"]
+    Controllers["REST controllers<br/>auth, product, cart, order,<br/>seller, admin, payment"]
+    Services["Feature services<br/>transactions + ownership"]
+    Repositories["Spring Data repositories"]
+    DB[("H2 relational database")]
+    Events["Spring application events<br/>after commit"]
+    Notifications["Notification writer"]
+    NotificationRows[("notifications")]
+    Errors["Global exception handlers<br/>consistent API error DTO"]
+
+    Browser --> UI --> API -->|"HTTP /api"| Security
+    Security --> Controllers --> Services --> Repositories --> DB
+    Services -. "business event" .-> Events
+    Events --> Notifications --> NotificationRows
+    Controllers -. "exceptions" .-> Errors
+```
+
+The backend is a modular monolith, not a set of independently deployed services. Feature packages own their controller/service/repository/DTO responsibilities; shared security, configuration, exception handling, and persistence are cross-cutting infrastructure. The browser's role-aware routes only shape the user experience; Spring Security and service ownership checks are authoritative.
+
+## Request flow
+
+```mermaid
+sequenceDiagram
+    participant B as Browser
+    participant F as React API service
+    participant R as RequestIdFilter
+    participant S as Spring Security / JWT
+    participant C as Controller
+    participant A as Feature service
+    participant P as Repository
+    participant D as Database
+    B->>F: User action; bearer token attached when present
+    F->>R: HTTP request
+    R->>R: Generate UUID, set X-Request-ID and MDC
+    R->>S: Continue request
+    S->>S: Validate token, persisted account status and role
+    S->>C: Authorized request
+    C->>A: Validate DTO and call use case
+    A->>P: Read/write within transaction
+    P->>D: SQL
+    D-->>P: Rows / update result
+    P-->>A: Entities or projections
+    A-->>C: Response DTO
+    C-->>R: Success envelope or established error DTO
+    R-->>F: Response with generated X-Request-ID
+    F-->>B: API result; on 401 clear session and redirect
+```
+
+The filter discards any client-supplied request ID, places its generated UUID in the logging MDC, and removes/restores MDC state in a `finally` block. The console pattern emits key-value-style fields including `request_id`; CORS exposes `X-Request-ID` for configured browser origins. Application-authored log statements reviewed for this phase omit credentials, tokens, recipient addresses, and message bodies.
+
+## Data model
+
+```mermaid
+erDiagram
+    USERS ||--o| SELLER_PROFILES : has
+    USERS ||--o| CARTS : owns
+    CARTS ||--o{ CART_ITEMS : contains
+    PRODUCTS ||--o{ CART_ITEMS : selected
+    USERS ||--o{ ORDERS : places
+    ORDERS ||--|{ ORDER_ITEMS : contains
+    PRODUCTS ||--o{ ORDER_ITEMS : referenced_by
+    USERS o|--o{ PRODUCTS : sells
+    ORDERS ||--o{ PAYMENTS : attempts
+    ORDERS o|--o{ INVENTORY_MOVEMENTS : related_to
+    PRODUCTS o|..o{ INVENTORY_MOVEMENTS : ledger_product_id
+
+    USERS {
+        bigint id PK
+        string email UK
+        string role
+        boolean enabled
+    }
+    SELLER_PROFILES {
+        bigint id PK
+        bigint user_id FK
+        string store_name
+        string status
+    }
+    PRODUCTS {
+        bigint id PK
+        bigint seller_id FK "nullable"
+        decimal price
+        int stock_quantity
+        boolean active
+    }
+    CARTS {
+        bigint id PK
+        bigint user_id FK
+    }
+    CART_ITEMS {
+        bigint id PK
+        bigint cart_id FK
+        bigint product_id FK
+        int quantity
+    }
+    ORDERS {
+        bigint id PK
+        bigint user_id FK
+        string status
+        decimal total_amount
+    }
+    ORDER_ITEMS {
+        bigint id PK
+        bigint order_id FK
+        bigint product_id FK
+        bigint seller_id "seller snapshot; no FK"
+        string product_name
+        decimal unit_price
+        decimal subtotal
+    }
+    PAYMENTS {
+        bigint id PK
+        bigint order_id FK
+        string idempotency_key
+        string operation
+        decimal amount
+        string status
+    }
+    INVENTORY_MOVEMENTS {
+        bigint id PK
+        bigint product_id "ledger reference; no FK"
+        bigint order_id FK "nullable"
+        int quantity_change
+        string reason
+    }
+```
+
+`SELLER_PROFILES.user_id` and `CARTS.user_id` are unique foreign keys, enforcing at most one profile/cart per user. `NOTIFICATIONS` and `ADMIN_AUDIT_LOGS` are additional tables without foreign-key relationships: notification rows store simulated message details, while audit rows store the actor email and target metadata. `ORDER_ITEMS.seller_id` preserves the seller attribution at sale time and intentionally has no FK; `INVENTORY_MOVEMENTS.product_id` likewise has no FK so ledger rows can survive product deletion. Flyway owns all schema changes; see the migration notes below. The diagrams describe the current H2 schema and do not imply that migrations have been verified on MySQL.
+
 ## Runtime configuration
 
 | Profile | Purpose | Database | Swagger / H2 console |

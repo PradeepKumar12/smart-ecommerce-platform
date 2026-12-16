@@ -28,6 +28,8 @@ logging:
     root: INFO
     com.pradeep.ecommerce: INFO
     org.hibernate.SQL: WARN
+  pattern:
+    console: "%d{ISO8601} level=%-5level request_id=%X{requestId:-none} logger=%logger{36} msg=%msg%n%ex{full}"
 
 app:
   cors:
