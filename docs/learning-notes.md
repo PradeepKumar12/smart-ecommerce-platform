@@ -40,3 +40,6 @@
 - Database aggregation reduces entity loading and round trips, but all-time reports still need bounded date filters or archival strategy as history grows.
 - Route-level dynamic imports reduce initial frontend JavaScript, while page components remain fetched when their route is visited.
 - Preserve existing list response shapes when optimizing legacy endpoints; adding pagination requires an explicit API contract change.
+- Compose service names provide stable private-network DNS; publishing only the frontend port keeps local database and backend ports off the host interface.
+- Container health checks gate dependent service startup but need runtime verification; a reachable TCP port alone does not prove that database queries or application migrations succeed.
+- Keep Docker build contexts narrow and exclude environment files, generated dependencies, build output, and persistent database data to avoid leaking local state into images.

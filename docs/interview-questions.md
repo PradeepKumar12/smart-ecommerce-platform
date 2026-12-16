@@ -116,3 +116,9 @@
 
 39. **What does frontend route-level lazy loading improve, and what does it not prove?**
     It reduces the initial entry bundle by splitting customer, seller, and admin pages into demand-loaded chunks. A production build confirms emitted bundle sizes, but it does not by itself establish real-user latency or network performance.
+
+40. **Why keep the H2 database and backend ports private in the local Compose network?**
+    The frontend is the only service published to the host, and Nginx proxies API requests over the internal service network. This reduces accidental host exposure of local data services; the H2 setup remains for local development, not production.
+
+41. **What does a Compose health check establish?**
+    It gives Compose a readiness signal before starting dependent services. Its value depends on the probe: checking a database query is stronger than checking only an open port, and actual container health still needs runtime verification.

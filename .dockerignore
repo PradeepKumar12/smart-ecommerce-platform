@@ -1,0 +1,13 @@
+.git
+.github
+.vscode
+.idea
+**/.env
+**/.env.*
+**/target
+**/node_modules
+**/dist
+**/coverage
+**/data
+**/*.log
+**/*.class
