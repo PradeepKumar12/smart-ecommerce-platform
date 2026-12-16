@@ -26,3 +26,4 @@
 - Seller ownership is an invariant enforced in repository queries and service lookups, not only by route role. Missing or unowned seller resources return `404` to avoid leaking identifiers.
 - Purchase-time order items snapshot `seller_id` when the product is owned by a seller. Platform-owned products use `NULL`, preserving existing catalog records.
 - Seller financial reports use persisted order items and successful payment records. Cancelled and unpaid orders are excluded, and append-only refund records are de-duplicated by idempotency key.
+- Admin APIs use a dedicated `/api/admin/**` role boundary, paginated reads and persisted audit logs. Account enablement is enforced during login and JWT reconstruction so disabled users cannot remain authenticated.

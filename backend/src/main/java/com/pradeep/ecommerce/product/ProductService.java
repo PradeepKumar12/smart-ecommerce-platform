@@ -44,6 +44,7 @@ public class ProductService {
 
     public List<ProductResponse> findAll() {
         return productRepository.findAll().stream()
+                .filter(product -> Boolean.TRUE.equals(product.getActive()))
                 .map(productMapper::toResponse)
                 .collect(Collectors.toList());
     }
@@ -93,6 +94,9 @@ public class ProductService {
     public ProductResponse findById(Long id) {
         Product product = productRepository.findById(id)
                 .orElseThrow(() -> new ProductNotFoundException(id));
+        if (Boolean.FALSE.equals(product.getActive())) {
+            throw new ProductNotFoundException(id);
+        }
         return productMapper.toResponse(product);
     }
 

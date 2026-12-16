@@ -9,6 +9,7 @@ import com.pradeep.ecommerce.cart.Cart;
 import com.pradeep.ecommerce.cart.CartItem;
 import com.pradeep.ecommerce.cart.CartRepository;
 import com.pradeep.ecommerce.exception.EmptyCartException;
+import com.pradeep.ecommerce.exception.ProductNotFoundException;
 import com.pradeep.ecommerce.exception.InvalidOrderStatusTransitionException;
 import com.pradeep.ecommerce.exception.OrderNotFoundException;
 import com.pradeep.ecommerce.exception.UserNotFoundException;
@@ -54,6 +55,9 @@ public class OrderService {
                 .sorted(Comparator.comparing(item -> item.getProduct().getId()))
                 .collect(Collectors.toList());
         for (CartItem cartItem : stockOrder) {
+            if (Boolean.FALSE.equals(cartItem.getProduct().getActive())) {
+                throw new ProductNotFoundException(cartItem.getProduct().getId());
+            }
             inventoryService.deduct(
                     cartItem.getProduct().getId(),
                     cartItem.getQuantity(),

@@ -61,6 +61,31 @@ The frontend Axios response interceptor extracts `data` from successful envelope
 | POST | `/api/payments/{orderId}/refund` | ADMIN, for any order |
 | GET | `/api/payments/{orderId}` | Authenticated order owner |
 
+### Admin APIs
+
+Every `/api/admin/**` route requires `ROLE_ADMIN`.
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `/api/admin/customers?page=0&size=20` | Paginated customer list |
+| GET | `/api/admin/customers/{userId}` | Customer details |
+| PUT | `/api/admin/customers/{userId}/status` | Enable or disable a customer |
+| GET | `/api/admin/sellers?page=0&size=20` | Paginated seller list |
+| GET | `/api/admin/sellers/{userId}` | Seller details |
+| PUT | `/api/admin/sellers/{userId}/status` | Activate or suspend a seller |
+| GET | `/api/admin/products?page=0&size=20` | Paginated product list |
+| GET | `/api/admin/products/{productId}` | Product details |
+| PUT | `/api/admin/products/{productId}/status` | Enable or disable a product |
+| DELETE | `/api/admin/products/{productId}` | Delete a product |
+| GET | `/api/admin/orders?page=0&size=20&status=&from=&to=` | Filtered paginated orders |
+| GET | `/api/admin/orders/{orderId}` | Order details |
+| GET | `/api/admin/inventory/low-stock?page=0&size=20&threshold=10` | Paginated platform low-stock list |
+| GET | `/api/admin/payments?page=0&size=20&status=&operation=&from=&to=` | Filtered paginated payments |
+| POST | `/api/admin/payments/{orderId}/refund` | Refund through the existing idempotent Phase 8 service |
+| GET | `/api/admin/reports/sales` | Gross, refund, net, daily, monthly and per-seller sales |
+
+The first admin is created once at startup only when both `ADMIN_EMAIL` and `ADMIN_PASSWORD` are set. Public registration never creates administrators. Disabled users cannot obtain or retain authenticated access. An administrator cannot disable their own account. Mutating admin actions are persisted in `admin_audit_logs` with actor email, action, target and timestamp, not passwords or request secrets.
+
 ### Seller APIs
 
 All `/api/seller/**` routes require `ROLE_SELLER`, except public `POST /api/seller/register`.

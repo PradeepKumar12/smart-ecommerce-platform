@@ -77,3 +77,9 @@
 
 26. **How are seller refunds and duplicate payment events handled?**
      Gross sales require a successful payment and a non-cancelled order. Refund rows are de-duplicated by idempotency key and subtracted once; mixed-seller refunds are allocated by item subtotal share.
+
+27. **How is the first administrator provisioned safely?**
+     A startup runner reads `ADMIN_EMAIL` and `ADMIN_PASSWORD`, creates one admin only when none exists, and otherwise skips. Public registration cannot assign the admin role.
+
+28. **How are disabled accounts blocked after issuance of a JWT?**
+     Authentication rejects disabled users, and the JWT filter verifies the persisted enabled flag and role before installing security context.

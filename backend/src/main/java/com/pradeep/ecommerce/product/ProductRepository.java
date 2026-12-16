@@ -29,8 +29,15 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
 
     Optional<Product> findByIdAndSellerId(Long id, Long sellerId);
 
+    Page<Product> findByActiveTrue(Pageable pageable);
+
+    Page<Product> findByStockQuantityLessThanEqual(Integer threshold, Pageable pageable);
+
+    Optional<Product> findByIdAndActiveTrue(Long id);
+
     @Query("select p from Product p "
-            + "where (:name is null or lower(p.name) like lower(concat('%', :name, '%')) escape '!') "
+            + "where p.active = true "
+            + "and (:name is null or lower(p.name) like lower(concat('%', :name, '%')) escape '!') "
             + "and (:minPrice is null or p.price >= :minPrice) "
             + "and (:maxPrice is null or p.price <= :maxPrice)")
     Page<Product> searchEscaped(@Param("name") String name,

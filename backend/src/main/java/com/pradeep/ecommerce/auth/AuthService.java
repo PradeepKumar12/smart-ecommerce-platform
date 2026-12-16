@@ -40,6 +40,9 @@ public class AuthService {
         if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
             throw new InvalidCredentialsException();
         }
+        if (!Boolean.TRUE.equals(user.getEnabled())) {
+            throw new InvalidCredentialsException();
+        }
         String token = jwtService.generateToken(user);
         return new AuthResponse(token, user.getEmail(), user.getRole());
     }

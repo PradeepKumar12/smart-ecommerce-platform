@@ -35,6 +35,9 @@ public class Product {
     @Column(name = "seller_id")
     private Long sellerId;
 
+    @Column(nullable = false)
+    private Boolean active;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -49,6 +52,7 @@ public class Product {
         this.description = description;
         this.price = price;
         this.stockQuantity = stockQuantity;
+        this.active = Boolean.TRUE;
     }
 
     @PrePersist
@@ -101,6 +105,14 @@ public class Product {
 
     public void setSellerId(Long sellerId) {
         this.sellerId = sellerId;
+    }
+
+    public Boolean getActive() {
+        return active;
+    }
+
+    public void setActive(Boolean active) {
+        this.active = active;
     }
 
     public void setStockQuantity(Integer stockQuantity) {

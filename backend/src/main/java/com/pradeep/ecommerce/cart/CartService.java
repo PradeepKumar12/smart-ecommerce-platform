@@ -42,6 +42,9 @@ public class CartService {
         Cart cart = getOrCreateCart(principal);
         Product product = productRepository.findById(request.getProductId())
                 .orElseThrow(() -> new ProductNotFoundException(request.getProductId()));
+        if (Boolean.FALSE.equals(product.getActive())) {
+            throw new ProductNotFoundException(request.getProductId());
+        }
 
         Optional<CartItem> existing = cart.getItems().stream()
                 .filter(item -> item.getProduct().getId().equals(product.getId()))

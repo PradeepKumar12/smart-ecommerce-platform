@@ -39,6 +39,9 @@ public class User {
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
+    @Column(nullable = false)
+    private Boolean enabled;
+
     protected User() {
     }
 
@@ -49,6 +52,7 @@ public class User {
         this.email = email;
         this.password = password;
         this.role = role;
+        this.enabled = Boolean.TRUE;
     }
 
     @PrePersist
@@ -82,5 +86,13 @@ public class User {
 
     public LocalDateTime getCreatedAt() {
         return createdAt;
+    }
+
+    public Boolean getEnabled() {
+        return enabled;
+    }
+
+    public void setEnabled(Boolean enabled) {
+        this.enabled = enabled;
     }
 }

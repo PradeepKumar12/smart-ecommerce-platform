@@ -2,8 +2,11 @@ package com.pradeep.ecommerce.order;
 
 import java.util.List;
 import java.util.Optional;
+import java.time.LocalDateTime;
 
 import javax.persistence.LockModeType;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -41,4 +44,14 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
             + "where o.id = :orderId and oi.sellerId = :sellerId")
     Optional<Order> findSellerOrder(@Param("orderId") Long orderId,
                                     @Param("sellerId") Long sellerId);
+
+    @EntityGraph(attributePaths = "items")
+    @Query("select o from Order o "
+            + "where (:status is null or o.status = :status) "
+            + "and (:from is null or o.createdAt >= :from) "
+            + "and (:to is null or o.createdAt <= :to)")
+    Page<Order> findAdminOrders(@Param("status") OrderStatus status,
+                                @Param("from") LocalDateTime from,
+                                @Param("to") LocalDateTime to,
+                                Pageable pageable);
 }

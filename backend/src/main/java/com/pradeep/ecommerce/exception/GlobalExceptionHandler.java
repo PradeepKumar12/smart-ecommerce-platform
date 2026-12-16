@@ -185,6 +185,14 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(error);
     }
 
+    @ExceptionHandler(AdminCannotDisableSelfException.class)
+    public ResponseEntity<ApiError> handleAdminCannotDisableSelf(
+            AdminCannotDisableSelfException exception) {
+        ApiError error = new ApiError(
+                HttpStatus.CONFLICT.value(), "Conflict", exception.getMessage(), Map.of());
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(error);
+    }
+
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ApiError> handleAccessDenied(AccessDeniedException exception) {
         ApiError error = new ApiError(

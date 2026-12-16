@@ -78,6 +78,7 @@ class CartServiceTest {
         when(cartRepository.findByUserId(1L)).thenReturn(Optional.of(cart));
         when(productRepository.findById(10L)).thenReturn(Optional.of(product));
         when(product.getStockQuantity()).thenReturn(10);
+        when(product.getActive()).thenReturn(true);
 
         cartService.add(principal, request(10L, 2));
 
@@ -94,6 +95,7 @@ class CartServiceTest {
         when(product.getId()).thenReturn(10L);
         when(product.getName()).thenReturn("Product");
         when(product.getStockQuantity()).thenReturn(Integer.MAX_VALUE);
+        when(product.getActive()).thenReturn(true);
         when(productRepository.findById(10L)).thenReturn(Optional.of(product));
         Cart cart = new Cart(user);
         CartItem item = new CartItem(product, Integer.MAX_VALUE);
