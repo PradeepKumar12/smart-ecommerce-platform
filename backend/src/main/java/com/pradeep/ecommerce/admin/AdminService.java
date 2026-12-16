@@ -7,7 +7,6 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.YearMonth;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -19,12 +18,13 @@ import com.pradeep.ecommerce.exception.AdminCannotDisableSelfException;
 import com.pradeep.ecommerce.exception.ProductNotFoundException;
 import com.pradeep.ecommerce.exception.UserNotFoundException;
 import com.pradeep.ecommerce.order.Order;
-import com.pradeep.ecommerce.order.OrderItem;
 import com.pradeep.ecommerce.order.OrderRepository;
+import com.pradeep.ecommerce.order.OrderSalesProjection;
 import com.pradeep.ecommerce.order.OrderResponse;
 import com.pradeep.ecommerce.order.OrderStatus;
 import com.pradeep.ecommerce.payment.Payment;
 import com.pradeep.ecommerce.payment.PaymentOperation;
+import com.pradeep.ecommerce.payment.PaymentRefundAllocationProjection;
 import com.pradeep.ecommerce.payment.PaymentRepository;
 import com.pradeep.ecommerce.payment.PaymentResponse;
 import com.pradeep.ecommerce.payment.PaymentStatus;
@@ -242,51 +242,42 @@ public class AdminService {
         Map<String, BigDecimal> monthly = new LinkedHashMap<>();
         Map<Long, BigDecimal> sellerNet = new LinkedHashMap<>();
 
-        for (Order order : orderRepository.findAll()) {
-            if (order.getStatus() == OrderStatus.CANCELLED
-                    || !paymentRepository.existsByOrder_IdAndStatus(
-                    order.getId(), PaymentStatus.SUCCESS)) {
-                continue;
-            }
-            BigDecimal orderGross = BigDecimal.ZERO;
-            for (OrderItem item : order.getItems()) {
-                orderGross = orderGross.add(item.getSubtotal());
-                if (item.getSellerId() != null) {
-                    sellerNet.merge(item.getSellerId(), item.getSubtotal(), BigDecimal::add);
-                }
-            }
+        for (OrderSalesProjection order : orderRepository.findPlatformSales()) {
+            BigDecimal orderGross = order.getGrossSales();
             gross = gross.add(orderGross);
             String day = order.getCreatedAt().toLocalDate().toString();
             daily.merge(day, orderGross, BigDecimal::add);
             String month = YearMonth.from(order.getCreatedAt()).toString();
             monthly.merge(month, orderGross, BigDecimal::add);
+            if (order.getSellerId() != null) {
+                sellerNet.merge(order.getSellerId(), orderGross, BigDecimal::add);
+            }
         }
 
         Set<String> refundKeys = new HashSet<>();
-        for (Payment payment : paymentRepository.findAll()) {
-            if (payment.getOperation() != PaymentOperation.REFUND
-                    || payment.getStatus() != PaymentStatus.REFUNDED
-                    || !refundKeys.add(payment.getIdempotencyKey())) {
-                continue;
-            }
-            refunds = refunds.add(payment.getAmount());
-            Order order = orderRepository.findById(
-                    payment.getOrderId()).orElse(null);
-            if (order == null || order.getTotalAmount().signum() == 0) {
-                continue;
-            }
-            Map<Long, BigDecimal> sellerSubtotals = new HashMap<>();
-            for (OrderItem item : order.getItems()) {
-                if (item.getSellerId() != null) {
-                    sellerSubtotals.merge(item.getSellerId(), item.getSubtotal(), BigDecimal::add);
+        Set<Long> includedRefundPaymentIds = new HashSet<>();
+        Set<Long> ignoredRefundPaymentIds = new HashSet<>();
+        for (PaymentRefundAllocationProjection payment
+                : paymentRepository.findRefundAllocations()) {
+            if (!includedRefundPaymentIds.contains(payment.getPaymentId())
+                    && !ignoredRefundPaymentIds.contains(payment.getPaymentId())) {
+                if (!refundKeys.add(payment.getIdempotencyKey())) {
+                    ignoredRefundPaymentIds.add(payment.getPaymentId());
+                } else {
+                    includedRefundPaymentIds.add(payment.getPaymentId());
+                    refunds = refunds.add(payment.getAmount());
                 }
             }
-            for (Map.Entry<Long, BigDecimal> entry : sellerSubtotals.entrySet()) {
-                BigDecimal allocated = payment.getAmount()
-                        .multiply(entry.getValue())
-                        .divide(order.getTotalAmount(), 2, RoundingMode.HALF_UP);
-                sellerNet.merge(entry.getKey(), allocated.negate(), BigDecimal::add);
+            if (!includedRefundPaymentIds.contains(payment.getPaymentId())
+                    || payment.getSellerId() == null
+                    || payment.getSellerSubtotal() == null
+                    || payment.getSellerSubtotal().signum() == 0
+                    || payment.getOrderTotal().signum() == 0) {
+                continue;
             }
+            BigDecimal allocated = payment.getAmount().multiply(payment.getSellerSubtotal())
+                    .divide(payment.getOrderTotal(), 2, RoundingMode.HALF_UP);
+            sellerNet.merge(payment.getSellerId(), allocated.negate(), BigDecimal::add);
         }
         return new AdminSalesResponse(
                 gross, refunds, gross.subtract(refunds), daily, monthly, sellerNet);

@@ -107,3 +107,12 @@
 
 36. **What are the limitations of an in-memory login rate limiter?**
      It is bounded and inexpensive for a single local instance, but limits reset at restart and are not shared across instances; production deployments need a shared limiter or gateway controls.
+
+37. **How did the seller-sales query avoid an N+1 pattern without double-counting orders?**
+    It groups order items by order and uses a correlated `exists` check for a successful payment instead of joining payments into the aggregate. That keeps each item subtotal from multiplying when an order has multiple payment attempts.
+
+38. **How did you verify the database optimization?**
+    An integration test seeds five paid orders, clears the persistence context and Hibernate statistics, invokes the report service, then asserts both financial totals and SQL statement counts. Seller sales dropped from seven statements to two for that fixture.
+
+39. **What does frontend route-level lazy loading improve, and what does it not prove?**
+    It reduces the initial entry bundle by splitting customer, seller, and admin pages into demand-loaded chunks. A production build confirms emitted bundle sizes, but it does not by itself establish real-user latency or network performance.

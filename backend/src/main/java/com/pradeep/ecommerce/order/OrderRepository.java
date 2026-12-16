@@ -1,8 +1,8 @@
 package com.pradeep.ecommerce.order;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
-import java.time.LocalDateTime;
 
 import javax.persistence.LockModeType;
 import org.springframework.data.domain.Page;
@@ -44,6 +44,25 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
             + "where o.id = :orderId and oi.sellerId = :sellerId")
     Optional<Order> findSellerOrder(@Param("orderId") Long orderId,
                                     @Param("sellerId") Long sellerId);
+
+    @Query("select o.id as orderId, o.createdAt as createdAt, oi.sellerId as sellerId, "
+            + "sum(oi.subtotal) as grossSales, sum(oi.quantity) as soldQuantity "
+            + "from Order o join o.items oi "
+            + "where oi.sellerId = :sellerId and o.status <> "
+            + "com.pradeep.ecommerce.order.OrderStatus.CANCELLED "
+            + "and exists (select p.id from Payment p where p.order = o "
+            + "and p.status = com.pradeep.ecommerce.payment.PaymentStatus.SUCCESS) "
+            + "group by o.id, o.createdAt, oi.sellerId")
+    List<OrderSalesProjection> findSellerSales(@Param("sellerId") Long sellerId);
+
+    @Query("select o.id as orderId, o.createdAt as createdAt, oi.sellerId as sellerId, "
+            + "sum(oi.subtotal) as grossSales, sum(oi.quantity) as soldQuantity "
+            + "from Order o join o.items oi "
+            + "where o.status <> com.pradeep.ecommerce.order.OrderStatus.CANCELLED "
+            + "and exists (select p.id from Payment p where p.order = o "
+            + "and p.status = com.pradeep.ecommerce.payment.PaymentStatus.SUCCESS) "
+            + "group by o.id, o.createdAt, oi.sellerId")
+    List<OrderSalesProjection> findPlatformSales();
 
     @EntityGraph(attributePaths = "items")
     @Query("select o from Order o "

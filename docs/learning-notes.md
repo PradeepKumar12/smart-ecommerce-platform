@@ -35,3 +35,8 @@
 - Pin the JWT signature algorithm explicitly even when a parser verifies signatures; accepting only the algorithm used to issue tokens prevents unintended algorithm agility.
 - A bearer token in the `Authorization` header avoids ambient-cookie CSRF, but stateless JWT revocation still depends on checking current account state and role at authentication time.
 - A small in-memory login limiter is useful for local abuse control but is per-process, resettable and not a production substitute for shared gateway throttling.
+- Use grouped projections with correlated `exists` checks for report aggregates when joining several child tables could multiply totals or trigger per-parent queries.
+- Count Hibernate statements after seeding and clearing the persistence context; otherwise fixture SQL and already-initialized entities can hide N+1 queries.
+- Database aggregation reduces entity loading and round trips, but all-time reports still need bounded date filters or archival strategy as history grows.
+- Route-level dynamic imports reduce initial frontend JavaScript, while page components remain fetched when their route is visited.
+- Preserve existing list response shapes when optimizing legacy endpoints; adding pagination requires an explicit API contract change.

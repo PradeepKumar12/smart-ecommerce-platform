@@ -18,12 +18,10 @@ import com.pradeep.ecommerce.exception.SellerSuspendedException;
 import com.pradeep.ecommerce.exception.UserNotFoundException;
 import com.pradeep.ecommerce.inventory.InventoryService;
 import com.pradeep.ecommerce.order.Order;
-import com.pradeep.ecommerce.order.OrderItem;
+import com.pradeep.ecommerce.order.OrderSalesProjection;
 import com.pradeep.ecommerce.order.OrderRepository;
-import com.pradeep.ecommerce.order.OrderStatus;
-import com.pradeep.ecommerce.payment.Payment;
+import com.pradeep.ecommerce.payment.PaymentRefundAllocationProjection;
 import com.pradeep.ecommerce.payment.PaymentRepository;
-import com.pradeep.ecommerce.payment.PaymentStatus;
 import com.pradeep.ecommerce.product.CreateProductRequest;
 import com.pradeep.ecommerce.product.Product;
 import com.pradeep.ecommerce.product.ProductMapper;
@@ -192,40 +190,30 @@ public class SellerService {
 
     public SellerSalesResponse getSales(Principal principal) {
         User seller = getSeller(principal);
+        return calculateSales(seller.getId());
+    }
+
+    private SellerSalesResponse calculateSales(Long sellerId) {
         Map<String, BigDecimal> daily = new LinkedHashMap<>();
         Map<String, BigDecimal> monthly = new LinkedHashMap<>();
         BigDecimal gross = BigDecimal.ZERO;
         int soldQuantity = 0;
-        Set<Long> paidOrderIds = new HashSet<>();
-
-        for (Order order : orderRepository.findSellerOrders(seller.getId())) {
-            if (order.getStatus() == OrderStatus.CANCELLED
-                    || !paymentRepository.existsByOrder_IdAndStatus(
-                    order.getId(), PaymentStatus.SUCCESS)) {
-                continue;
-            }
-            paidOrderIds.add(order.getId());
-            BigDecimal orderGross = BigDecimal.ZERO;
-            int orderQuantity = 0;
-            for (OrderItem item : order.getItems()) {
-                if (seller.getId().equals(item.getSellerId())) {
-                    orderGross = orderGross.add(item.getSubtotal());
-                    orderQuantity += item.getQuantity();
-                }
-            }
+        List<OrderSalesProjection> sales = orderRepository.findSellerSales(sellerId);
+        for (OrderSalesProjection order : sales) {
+            BigDecimal orderGross = order.getGrossSales();
             gross = gross.add(orderGross);
-            soldQuantity += orderQuantity;
+            soldQuantity = Math.addExact(soldQuantity, Math.toIntExact(order.getSoldQuantity()));
             String day = order.getCreatedAt().toLocalDate().toString();
             daily.merge(day, orderGross, BigDecimal::add);
             String month = YearMonth.from(order.getCreatedAt()).toString();
             monthly.merge(month, orderGross, BigDecimal::add);
         }
-        return new SellerSalesResponse(paidOrderIds.size(), soldQuantity, gross, daily, monthly);
+        return new SellerSalesResponse(sales.size(), soldQuantity, gross, daily, monthly);
     }
 
     public SellerEarningsResponse getEarnings(Principal principal) {
-        SellerSalesResponse sales = getSales(principal);
         User seller = getSeller(principal);
+        SellerSalesResponse sales = calculateSales(seller.getId());
         BigDecimal refunds = calculateRefunds(seller.getId());
         BigDecimal net = sales.getGrossSales().subtract(refunds);
         return new SellerEarningsResponse(sales.getGrossSales(), refunds, net);
@@ -234,24 +222,16 @@ public class SellerService {
     private BigDecimal calculateRefunds(Long sellerId) {
         BigDecimal refunds = BigDecimal.ZERO;
         Set<String> refundKeys = new HashSet<>();
-        for (Payment refund : paymentRepository.findRefundPaymentsForSeller(sellerId)) {
-            if (!refundKeys.add(refund.getIdempotencyKey())) {
+        for (PaymentRefundAllocationProjection refund
+                : paymentRepository.findRefundAllocationsForSeller(sellerId)) {
+            if (!refundKeys.add(refund.getIdempotencyKey())
+                    || refund.getOrderTotal().signum() == 0
+                    || refund.getSellerSubtotal() == null
+                    || refund.getSellerSubtotal().signum() == 0) {
                 continue;
             }
-            Order order = orderRepository.findSellerOrder(refund.getOrderId(), sellerId).orElse(null);
-            if (order == null) {
-                continue;
-            }
-            BigDecimal sellerSubtotal = order.getItems().stream()
-                    .filter(item -> sellerId.equals(item.getSellerId()))
-                    .map(OrderItem::getSubtotal)
-                    .reduce(BigDecimal.ZERO, BigDecimal::add);
-            if (order.getTotalAmount().signum() == 0 || sellerSubtotal.signum() == 0) {
-                continue;
-            }
-            BigDecimal allocated = refund.getAmount()
-                    .multiply(sellerSubtotal)
-                    .divide(order.getTotalAmount(), 2, RoundingMode.HALF_UP);
+            BigDecimal allocated = refund.getAmount().multiply(refund.getSellerSubtotal())
+                    .divide(refund.getOrderTotal(), 2, RoundingMode.HALF_UP);
             refunds = refunds.add(allocated);
         }
         return refunds;

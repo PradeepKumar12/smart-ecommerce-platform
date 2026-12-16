@@ -23,14 +23,27 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
     List<Payment> findByOrder_IdAndStatusAndOperation(
             Long orderId, PaymentStatus status, PaymentOperation operation);
 
-    @Query(
-            "select distinct p from Payment p join p.order o join o.items oi "
-                    + "where oi.sellerId = :sellerId "
-                    + "and p.status = com.pradeep.ecommerce.payment.PaymentStatus.REFUNDED "
-                    + "and p.operation = com.pradeep.ecommerce.payment.PaymentOperation.REFUND "
-                    + "order by p.id asc")
-    List<Payment> findRefundPaymentsForSeller(
+    @Query("select p.id as paymentId, p.idempotencyKey as idempotencyKey, "
+            + "p.amount as amount, o.totalAmount as orderTotal, oi.sellerId as sellerId, "
+            + "sum(oi.subtotal) as sellerSubtotal "
+            + "from Payment p join p.order o left join o.items oi "
+            + "where oi.sellerId = :sellerId "
+            + "and p.status = com.pradeep.ecommerce.payment.PaymentStatus.REFUNDED "
+            + "and p.operation = com.pradeep.ecommerce.payment.PaymentOperation.REFUND "
+            + "group by p.id, p.idempotencyKey, p.amount, o.id, o.totalAmount, oi.sellerId "
+            + "order by p.id asc")
+    List<PaymentRefundAllocationProjection> findRefundAllocationsForSeller(
             @Param("sellerId") Long sellerId);
+
+    @Query("select p.id as paymentId, p.idempotencyKey as idempotencyKey, "
+            + "p.amount as amount, o.totalAmount as orderTotal, oi.sellerId as sellerId, "
+            + "sum(oi.subtotal) as sellerSubtotal "
+            + "from Payment p join p.order o left join o.items oi "
+            + "where p.status = com.pradeep.ecommerce.payment.PaymentStatus.REFUNDED "
+            + "and p.operation = com.pradeep.ecommerce.payment.PaymentOperation.REFUND "
+            + "group by p.id, p.idempotencyKey, p.amount, o.id, o.totalAmount, oi.sellerId "
+            + "order by p.id asc")
+    List<PaymentRefundAllocationProjection> findRefundAllocations();
 
     @Query("select p from Payment p "
             + "where (:status is null or p.status = :status) "

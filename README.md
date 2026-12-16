@@ -282,6 +282,8 @@ The Phase 13 seller dashboard is available at `/seller/login` and `/seller/regis
 
 The Phase 15 admin dashboard is available at `/admin/login`. An operator-provisioned `ADMIN` can manage customers, seller accounts and catalog listings; monitor inventory, orders and payments; issue confirmed simulated refunds; and review platform revenue reports. Lists use backend pagination and supported server-side filters. The browser role guard improves navigation only; the backend continues to enforce admin authorization.
 
+Customer, seller, and admin pages are lazy-loaded by route. Sales reports use grouped database projections to avoid per-order payment and refund queries. See [docs/performance-report.md](docs/performance-report.md) for before/after query counts, bundle measurements, limitations, and the repeatable local HTTP check. When the backend is already running locally, run `.\scripts\performance-check.ps1 -Requests 100` from the repository root.
+
 ## Admin Backend
 
 All `/api/admin/**` APIs require `ROLE_ADMIN`. Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` before startup to provision the first administrator; public registration never creates admins and the startup runner skips when an admin already exists.

@@ -43,8 +43,7 @@ public class ProductService {
     }
 
     public List<ProductResponse> findAll() {
-        return productRepository.findAll().stream()
-                .filter(product -> Boolean.TRUE.equals(product.getActive()))
+        return productRepository.findByActiveTrueOrderByIdAsc().stream()
                 .map(productMapper::toResponse)
                 .collect(Collectors.toList());
     }
