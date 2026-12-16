@@ -33,7 +33,7 @@ Existing and new tests cover expired, tampered, wrong-key, wrong-algorithm, and 
 - Spring Boot 2.7.18 is past open-source end of support. No framework upgrade was made.
 - The login limiter is process-local, resets on restart, and does not coordinate across application instances. Use a shared limiter or gateway protection before multi-instance deployment.
 - The limiter keys on the servlet remote address. Reverse-proxy deployments must configure trusted-proxy handling carefully rather than accepting arbitrary forwarded IP headers.
-- The API allows only configured CORS origins. Set `CORS_ALLOWED_ORIGINS` in each runtime environment; `.env.example` is documentation and is not loaded automatically.
+- The API allows only exact CORS origins. The `dev` profile defaults to `http://localhost:5173`; other runtime environments must configure `CORS_ALLOWED_ORIGINS`. `.env.example` is documentation and is not loaded automatically.
 - No penetration test, external scanner, or production deployment validation was performed.
 
 ## Verification

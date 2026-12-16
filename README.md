@@ -305,7 +305,7 @@ npm.cmd run lint
 
 The Phase 17 static-analysis, test-coverage and dependency-review results are in [docs/code-quality-report.md](docs/code-quality-report.md). JaCoCo reports are generated under `backend/target/site/jacoco/`; Vitest coverage output is under the ignored `frontend/coverage/` directory.
 
-Phase 18 security controls and remaining risks are documented in [docs/security-review.md](docs/security-review.md). Configure `CORS_ALLOWED_ORIGINS` as a comma-separated exact origin allowlist when the frontend calls the backend directly; bearer-token CORS does not enable credentials.
+Phase 18 security controls and remaining risks are documented in [docs/security-review.md](docs/security-review.md). The `dev` profile allows the local Vite origin `http://localhost:5173` by default; override it with `CORS_ALLOWED_ORIGINS` as a comma-separated exact-origin allowlist. Production deployments must configure their own origins. Bearer-token CORS does not enable credentials.
 
 Phase 21 production-readiness findings, per-check status, and outstanding blockers are recorded in [docs/production-readiness.md](docs/production-readiness.md). Backend responses include a generated `X-Request-ID` header for request/log correlation; client-supplied IDs are ignored.
 
@@ -315,7 +315,7 @@ Docker configuration is provided for local use: a Java 11 non-root backend, a Re
 
 ## Environment Variables
 
-`.env.example` documents local values but Spring Boot does not load it automatically. Export required values in PowerShell:
+`.env.example` documents local values but Spring Boot does not load it automatically. The `dev` profile defaults CORS to `http://localhost:5173`; set `CORS_ALLOWED_ORIGINS` to override it. Export other required values in PowerShell:
 
 ```powershell
 $env:SERVER_PORT="8080"
