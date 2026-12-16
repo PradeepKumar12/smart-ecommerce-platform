@@ -278,6 +278,8 @@ npm.cmd run dev
 
 Vite serves the app at `http://localhost:5173` and proxies `/api` requests to the backend. The frontend provides product search and details, registration and login, cart management, simulated payment, order history and cancellation, and a basic profile. JWTs are kept in tab-scoped session storage. Payments are simulations only; cancellation does not automatically refund a payment. See [frontend/README.md](frontend/README.md) for configuration, checkout recovery and test commands.
 
+The Phase 13 seller dashboard is available at `/seller/login` and `/seller/register`. Authenticated sellers can open the overview, owned products, inventory, own-order items, sales and earnings pages. Customer and administrator browser sessions are redirected away from the seller area; backend seller authorization remains the authority.
+
 ## Test
 
 ```powershell

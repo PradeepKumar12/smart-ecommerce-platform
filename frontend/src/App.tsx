@@ -13,6 +13,15 @@ import ProductDetailsPage from './customer/pages/ProductDetailsPage'
 import ProductsPage from './customer/pages/ProductsPage'
 import ProfilePage from './customer/pages/ProfilePage'
 import RegisterPage from './customer/pages/RegisterPage'
+import RequireSellerRole from './seller/components/RequireSellerRole'
+import SellerLayout from './seller/components/SellerLayout'
+import SellerDashboardPage from './seller/pages/SellerDashboardPage'
+import SellerInventoryPage from './seller/pages/SellerInventoryPage'
+import SellerLoginPage from './seller/pages/SellerLoginPage'
+import SellerOrdersPage from './seller/pages/SellerOrdersPage'
+import SellerProductsPage from './seller/pages/SellerProductsPage'
+import SellerRegisterPage from './seller/pages/SellerRegisterPage'
+import SellerReportsPage from './seller/pages/SellerReportsPage'
 import './App.css'
 
 function KeyedResource({ component: Component }: { component: ComponentType }) {
@@ -43,6 +52,11 @@ function Header() {
           </NavLink>
           {session && (
             <>
+              {session.role === 'SELLER' && (
+                <NavLink to="/seller" className={({ isActive }) => `nav-link${isActive ? ' is-active' : ''}`}>
+                  Seller Center
+                </NavLink>
+              )}
               <NavLink to="/cart" className={({ isActive }) => `nav-link${isActive ? ' is-active' : ''}`}>
                 Your bag
               </NavLink>
@@ -87,6 +101,17 @@ function AppLayout() {
           <Route path="/products/:id" element={<KeyedResource component={ProductDetailsPage} />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
+          <Route path="/seller/login" element={<SellerLoginPage />} />
+          <Route path="/seller/register" element={<SellerRegisterPage />} />
+          <Route element={<RequireSellerRole />}>
+            <Route path="/seller" element={<SellerLayout />}>
+              <Route index element={<SellerDashboardPage />} />
+              <Route path="products" element={<SellerProductsPage />} />
+              <Route path="inventory" element={<SellerInventoryPage />} />
+              <Route path="orders" element={<SellerOrdersPage />} />
+              <Route path="reports" element={<SellerReportsPage />} />
+            </Route>
+          </Route>
           <Route element={<RequireAuth />}>
             <Route path="/cart" element={<CartPage />} />
             <Route path="/checkout/:id" element={<KeyedResource component={CheckoutPage} />} />

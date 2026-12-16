@@ -21,6 +21,8 @@ Vite serves the frontend on `http://localhost:5173` and proxies `/api` requests 
 - Cart and checkout: review items, create an order, and simulate a successful or failed payment.
 - Orders: view history, details and status, or cancel an eligible order. Cancellation does not automatically refund a payment.
 - Profile: view the current account returned by `/api/auth/me`.
+- Seller Center: `/seller/login` and `/seller/register` provide seller authentication and registration. Seller routes require the `SELLER` role in the browser and remain enforced by backend authorization.
+- Seller dashboard: overview stock, sold quantity, orders and net revenue; manage owned products and inventory; view own order items and daily/monthly reports.
 
 JWTs are kept in tab-scoped `sessionStorage` and attached to protected API requests. Cart, checkout, order and profile pages require authentication. A `401` for the current session clears it and redirects to login. Browser storage is accessible to scripts on the same origin; protect the application against cross-site scripting.
 The shared Axios client unwraps successful `{ success, timestamp, data }` API envelopes; error bodies retain their server-provided shape.
