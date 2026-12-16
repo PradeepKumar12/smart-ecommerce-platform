@@ -86,6 +86,8 @@ Every `/api/admin/**` route requires `ROLE_ADMIN`.
 
 The first admin is created once at startup only when both `ADMIN_EMAIL` and `ADMIN_PASSWORD` are set. Public registration never creates administrators. Disabled users cannot obtain or retain authenticated access. An administrator cannot disable their own account. Mutating admin actions are persisted in `admin_audit_logs` with actor email, action, target and timestamp, not passwords or request secrets.
 
+The Phase 15 browser console at `/admin/login` consumes these endpoints through the shared authenticated API client. Management lists expose the backend's `content`, `page`, `size`, `totalElements`, and `totalPages` fields to drive server-side pagination. Order and payment filters use the documented status/operation values and ISO `from`/`to` dates. Refunds send an `Idempotency-Key` header and require an in-product confirmation; frontend role checks do not replace backend authorization.
+
 ### Seller APIs
 
 All `/api/seller/**` routes require `ROLE_SELLER`, except public `POST /api/seller/register`.

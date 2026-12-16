@@ -27,3 +27,6 @@
 - Purchase-time order items snapshot `seller_id` when the product is owned by a seller. Platform-owned products use `NULL`, preserving existing catalog records.
 - Seller financial reports use persisted order items and successful payment records. Cancelled and unpaid orders are excluded, and append-only refund records are de-duplicated by idempotency key.
 - Admin APIs use a dedicated `/api/admin/**` role boundary, paginated reads and persisted audit logs. Account enablement is enforced during login and JWT reconstruction so disabled users cannot remain authenticated.
+- Admin dashboard role guards are a UX boundary only; every management, report and refund operation still depends on backend authorization. Reusing the shared token-aware API client keeps the frontend from creating a second credential-handling path.
+- Admin list pagination and status/date filters should be driven by backend page metadata and query contracts; local filtering of only the current page would misrepresent platform-wide results.
+- Refund confirmation should retain a stable idempotency key while retrying the same operation, so an uncertain client response does not create a second logical refund.

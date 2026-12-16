@@ -83,3 +83,12 @@
 
 28. **How are disabled accounts blocked after issuance of a JWT?**
      Authentication rejects disabled users, and the JWT filter verifies the persisted enabled flag and role before installing security context.
+
+29. **Why does the admin dashboard use server-side pagination?**
+     The backend owns the complete dataset and returns page metadata. Fetching and filtering one page in the browser would produce incomplete totals and could hide matching records on other pages.
+
+30. **Why is the admin route guard not sufficient to protect management APIs?**
+     Frontend code can be bypassed or API requests can be issued independently. Authorization must be enforced by Spring Security and service-level checks on every backend operation.
+
+31. **How does the dashboard avoid duplicate refund requests?**
+     It confirms the operation and sends an idempotency key to the backend refund service. The same key must be reused if the request outcome is uncertain; backend idempotency remains the source of truth.

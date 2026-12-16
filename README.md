@@ -280,6 +280,8 @@ Vite serves the app at `http://localhost:5173` and proxies `/api` requests to th
 
 The Phase 13 seller dashboard is available at `/seller/login` and `/seller/register`. Authenticated sellers can open the overview, owned products, inventory, own-order items, sales and earnings pages. Customer and administrator browser sessions are redirected away from the seller area; backend seller authorization remains the authority.
 
+The Phase 15 admin dashboard is available at `/admin/login`. An operator-provisioned `ADMIN` can manage customers, seller accounts and catalog listings; monitor inventory, orders and payments; issue confirmed simulated refunds; and review platform revenue reports. Lists use backend pagination and supported server-side filters. The browser role guard improves navigation only; the backend continues to enforce admin authorization.
+
 ## Admin Backend
 
 All `/api/admin/**` APIs require `ROLE_ADMIN`. Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` before startup to provision the first administrator; public registration never creates admins and the startup runner skips when an admin already exists.

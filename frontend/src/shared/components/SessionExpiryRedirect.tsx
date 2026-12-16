@@ -7,7 +7,8 @@ export default function SessionExpiryRedirect() {
 
   useEffect(() => {
     function redirect() {
-      navigate('/login', { replace: true, state: { from: location } })
+      const loginPath = location.pathname.startsWith('/admin') ? '/admin/login' : '/login'
+      navigate(loginPath, { replace: true, state: { from: location } })
     }
     window.addEventListener('ecommerce:session-expired', redirect)
     return () => window.removeEventListener('ecommerce:session-expired', redirect)

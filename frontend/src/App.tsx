@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react'
-import { BrowserRouter, Link, Navigate, NavLink, Route, Routes, useNavigate, useParams } from 'react-router-dom'
+import { BrowserRouter, Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { AuthProvider } from './shared/auth/AuthProvider'
 import { useAuth } from './shared/auth/useAuth'
 import RequireAuth from './shared/components/RequireAuth'
@@ -22,6 +22,17 @@ import SellerOrdersPage from './seller/pages/SellerOrdersPage'
 import SellerProductsPage from './seller/pages/SellerProductsPage'
 import SellerRegisterPage from './seller/pages/SellerRegisterPage'
 import SellerReportsPage from './seller/pages/SellerReportsPage'
+import RequireAdminRole from './admin/components/RequireAdminRole'
+import AdminLayout from './admin/components/AdminLayout'
+import AdminLoginPage from './admin/pages/AdminLoginPage'
+import AdminDashboardPage from './admin/pages/AdminDashboardPage'
+import AdminCustomersPage from './admin/pages/AdminCustomersPage'
+import AdminSellersPage from './admin/pages/AdminSellersPage'
+import AdminProductsPage from './admin/pages/AdminProductsPage'
+import AdminInventoryPage from './admin/pages/AdminInventoryPage'
+import AdminOrdersPage from './admin/pages/AdminOrdersPage'
+import AdminPaymentsPage from './admin/pages/AdminPaymentsPage'
+import AdminReportsPage from './admin/pages/AdminReportsPage'
 import './App.css'
 
 function KeyedResource({ component: Component }: { component: ComponentType }) {
@@ -90,13 +101,29 @@ function Header() {
 }
 
 function AppLayout() {
+  const location = useLocation()
+  const isAdminArea = location.pathname.startsWith('/admin')
+
   return (
     <div className="app-shell">
       <SessionExpiryRedirect />
-      <Header />
+      {!isAdminArea && <Header />}
       <main className="app-main">
         <Routes>
           <Route path="/" element={<Navigate to="/products" replace />} />
+          <Route path="/admin/login" element={<AdminLoginPage />} />
+          <Route element={<RequireAdminRole />}>
+            <Route path="/admin" element={<AdminLayout />}>
+              <Route index element={<AdminDashboardPage />} />
+              <Route path="customers" element={<AdminCustomersPage />} />
+              <Route path="sellers" element={<AdminSellersPage />} />
+              <Route path="products" element={<AdminProductsPage />} />
+              <Route path="inventory" element={<AdminInventoryPage />} />
+              <Route path="orders" element={<AdminOrdersPage />} />
+              <Route path="payments" element={<AdminPaymentsPage />} />
+              <Route path="reports" element={<AdminReportsPage />} />
+            </Route>
+          </Route>
           <Route path="/products" element={<ProductsPage />} />
           <Route path="/products/:id" element={<KeyedResource component={ProductDetailsPage} />} />
           <Route path="/login" element={<LoginPage />} />
@@ -122,11 +149,13 @@ function AppLayout() {
           <Route path="*" element={<Navigate to="/products" replace />} />
         </Routes>
       </main>
-      <footer className="site-footer">
-        <Link className="footer-brand" to="/products">NOVA MARKET</Link>
-        <span>Thoughtful finds for the everyday.</span>
-        <span>© NOVA Market</span>
-      </footer>
+      {!isAdminArea && (
+        <footer className="site-footer">
+          <Link className="footer-brand" to="/products">NOVA MARKET</Link>
+          <span>Thoughtful finds for the everyday.</span>
+          <span>© NOVA Market</span>
+        </footer>
+      )}
     </div>
   )
 }
