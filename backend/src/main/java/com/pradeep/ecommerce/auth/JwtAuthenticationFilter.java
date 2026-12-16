@@ -10,7 +10,9 @@ import javax.servlet.http.HttpServletResponse;
 
 import com.pradeep.ecommerce.user.User;
 import com.pradeep.ecommerce.user.UserRepository;
+import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
+import io.jsonwebtoken.Jws;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -35,8 +37,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         if (authorization != null && authorization.startsWith("Bearer ")) {
             String token = authorization.substring(7);
             try {
-                String email = jwtService.getEmail(token);
-                String role = jwtService.getRole(token);
+                Jws<Claims> parsedToken = jwtService.validateToken(token);
+                String email = parsedToken.getBody().getSubject();
+                String role = parsedToken.getBody().get("role", String.class);
                 if (SecurityContextHolder.getContext().getAuthentication() == null) {
                     User user = userRepository.findByEmailIgnoreCase(email).orElse(null);
                     if (user != null && Boolean.TRUE.equals(user.getEnabled())

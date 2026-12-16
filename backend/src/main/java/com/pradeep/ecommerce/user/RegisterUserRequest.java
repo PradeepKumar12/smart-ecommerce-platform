@@ -1,5 +1,8 @@
 package com.pradeep.ecommerce.user;
 
+import java.nio.charset.StandardCharsets;
+
+import javax.validation.constraints.AssertTrue;
 import javax.validation.constraints.Email;
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.Pattern;
@@ -56,5 +59,10 @@ public class RegisterUserRequest {
 
     public void setPassword(String password) {
         this.password = password;
+    }
+
+    @AssertTrue(message = "Password must not exceed 72 UTF-8 bytes")
+    public boolean isPasswordBcryptLengthValid() {
+        return password == null || password.getBytes(StandardCharsets.UTF_8).length <= 72;
     }
 }

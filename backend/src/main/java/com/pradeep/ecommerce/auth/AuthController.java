@@ -4,6 +4,7 @@ import java.net.URI;
 import java.security.Principal;
 
 import javax.validation.Valid;
+import javax.servlet.http.HttpServletRequest;
 
 import com.pradeep.ecommerce.common.ApiResponse;
 import com.pradeep.ecommerce.user.RegisterUserRequest;
@@ -20,9 +21,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
 
     private final AuthService authService;
+    private final LoginRateLimiter loginRateLimiter;
 
-    public AuthController(AuthService authService) {
+    public AuthController(AuthService authService, LoginRateLimiter loginRateLimiter) {
         this.authService = authService;
+        this.loginRateLimiter = loginRateLimiter;
     }
 
     @PostMapping("/register")
@@ -33,7 +36,9 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<ApiResponse<AuthResponse>> login(@Valid @RequestBody LoginRequest request) {
+    public ResponseEntity<ApiResponse<AuthResponse>> login(
+            @Valid @RequestBody LoginRequest request, HttpServletRequest servletRequest) {
+        loginRateLimiter.checkAllowed(servletRequest.getRemoteAddr());
         return ResponseEntity.ok(ApiResponse.success(authService.login(request)));
     }
 

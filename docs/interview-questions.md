@@ -98,3 +98,12 @@
 
 33. **Why should SpotBugs or PMD findings be reviewed rather than suppressed wholesale?**
      Static analyzers identify suspicious patterns, but frameworks such as Spring and JPA intentionally use constructor injection and mutable relationships. Each finding needs context-sensitive validation; suppressions should be narrow and justified.
+
+34. **Why pin the JWT algorithm if signature verification is already enabled?**
+     Signature verification proves the token was signed by a trusted key, but explicit algorithm pinning also prevents the verifier from accepting an unintended signature algorithm.
+
+35. **Why is disabling CSRF reasonable for this API, and when would that change?**
+     The API uses stateless bearer tokens supplied in an authorization header rather than browser cookies. If authentication moves to ambient cookies, CSRF defenses must be revisited.
+
+36. **What are the limitations of an in-memory login rate limiter?**
+     It is bounded and inexpensive for a single local instance, but limits reset at restart and are not shared across instances; production deployments need a shared limiter or gateway controls.

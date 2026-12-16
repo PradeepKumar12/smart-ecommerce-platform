@@ -32,3 +32,6 @@
 - Refund confirmation should retain a stable idempotency key while retrying the same operation, so an uncertain client response does not create a second logical refund.
 - Line and branch coverage are separate indicators: a passing suite can still leave entire page modules unexecuted, so review per-module coverage alongside totals before interpreting the aggregate.
 - Static analyzers report patterns, not automatic defects. Review constructor-injection and ORM relationship warnings in context; avoid suppressing broad rule categories or changing framework-required relationships without evidence.
+- Pin the JWT signature algorithm explicitly even when a parser verifies signatures; accepting only the algorithm used to issue tokens prevents unintended algorithm agility.
+- A bearer token in the `Authorization` header avoids ambient-cookie CSRF, but stateless JWT revocation still depends on checking current account state and role at authentication time.
+- A small in-memory login limiter is useful for local abuse control but is per-process, resettable and not a production substitute for shared gateway throttling.

@@ -2,8 +2,10 @@ package com.pradeep.ecommerce.auth;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Date;
@@ -23,8 +25,10 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 @SpringBootTest(properties = "springdoc.api-docs.enabled=true")
 @AutoConfigureMockMvc
@@ -178,6 +182,13 @@ class SecurityIntegrationTest {
         return "Bearer " + jwtService.generateToken(user);
     }
 
+    private RequestPostProcessor remoteAddress(String address) {
+        return (MockHttpServletRequest request) -> {
+            request.setRemoteAddr(address);
+            return request;
+        };
+    }
+
     @Test
     void productCreationRequiresAuthentication() throws Exception {
         mockMvc.perform(post("/api/products")
@@ -207,6 +218,69 @@ class SecurityIntegrationTest {
     }
 
     @Test
+    void customerCannotAccessSellerOrAdminRoutes() throws Exception {
+        mockMvc.perform(get("/api/seller/profile").header("Authorization", bearer(customer)))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/admin/customers").header("Authorization", bearer(customer)))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void loginRateLimitReturnsTooManyRequestsAfterTenAttempts() throws Exception {
+        String clientAddress = "198.51.100.77";
+        String requestBody = "{\"email\":\"missing@example.com\",\"password\":\"WrongPassword\"}";
+        for (int attempt = 0; attempt < 10; attempt++) {
+            mockMvc.perform(post("/api/auth/login")
+                            .with(remoteAddress(clientAddress))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(requestBody))
+                    .andExpect(status().isUnauthorized());
+        }
+
+        mockMvc.perform(post("/api/auth/login")
+                        .with(remoteAddress(clientAddress))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(requestBody))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().string("Retry-After", "60"))
+                .andExpect(jsonPath("$.error").value("Too Many Requests"));
+    }
+
+    @Test
+    void corsAllowsOnlyConfiguredOriginsWithoutCredentials() throws Exception {
+        mockMvc.perform(options("/api/auth/me")
+                        .header("Origin", "http://localhost:5173")
+                        .header("Access-Control-Request-Method", "GET")
+                        .header("Access-Control-Request-Headers", "authorization"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:5173"))
+                .andExpect(header().doesNotExist("Access-Control-Allow-Credentials"));
+
+        mockMvc.perform(options("/api/auth/me")
+                        .header("Origin", "https://untrusted.example")
+                        .header("Access-Control-Request-Method", "GET"))
+                .andExpect(status().isForbidden())
+                .andExpect(header().doesNotExist("Access-Control-Allow-Origin"));
+    }
+
+    @Test
+    void securityHeadersArePresentOnApiResponses() throws Exception {
+        mockMvc.perform(get("/api/health"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("X-Content-Type-Options", "nosniff"))
+                .andExpect(header().string("X-Frame-Options", "SAMEORIGIN"))
+                .andExpect(header().string("Referrer-Policy", "strict-origin-when-cross-origin"))
+                .andExpect(header().string(
+                        "Permissions-Policy", "camera=(), microphone=(), geolocation=()"));
+    }
+
+    @Test
+    void passwordEncoderUsesConfiguredBcryptStrength() {
+        org.junit.jupiter.api.Assertions.assertTrue(
+                passwordEncoder.encode("Password123!").startsWith("$2a$12$"));
+    }
+
+    @Test
     void openApiDocumentIncludesProductSearch() throws Exception {
         mockMvc.perform(get("/v3/api-docs"))
                 .andExpect(status().isOk())
@@ -220,5 +294,27 @@ class SecurityIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"invalid\",\"password\":\"\"}"))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void loginValidationRejectsOverlongPassword() throws Exception {
+        String password = "a".repeat(73);
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"test@example.com\",\"password\":\"" + password + "\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.password").exists());
+    }
+
+    @Test
+    void registrationRejectsPasswordsThatExceedBcryptByteLimit() throws Exception {
+        String password = "Aa1!" + "é".repeat(35);
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"firstName\":\"Test\",\"lastName\":\"User\","
+                                + "\"email\":\"unicode-" + UUID.randomUUID()
+                                + "@example.com\",\"password\":\"" + password + "\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.passwordBcryptLengthValid").exists());
     }
 }

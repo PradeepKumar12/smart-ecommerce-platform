@@ -85,6 +85,18 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(error);
     }
 
+    @ExceptionHandler(LoginRateLimitException.class)
+    public ResponseEntity<ApiError> handleLoginRateLimit(LoginRateLimitException exception) {
+        ApiError error = new ApiError(
+                HttpStatus.TOO_MANY_REQUESTS.value(),
+                "Too Many Requests",
+                "Too many login attempts. Try again later.",
+                Map.of());
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header("Retry-After", "60")
+                .body(error);
+    }
+
     @ExceptionHandler(CartItemNotFoundException.class)
     public ResponseEntity<ApiError> handleCartItemNotFound(CartItemNotFoundException exception) {
         ApiError error = new ApiError(
@@ -237,7 +249,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiError> handleUnexpected(Exception exception) {
-        LOGGER.error("Unhandled API exception", exception);
+        LOGGER.error("Unhandled API exception type={}", exception.getClass().getName());
         ApiError error = new ApiError(
                 HttpStatus.INTERNAL_SERVER_ERROR.value(),
                 "Internal Server Error",

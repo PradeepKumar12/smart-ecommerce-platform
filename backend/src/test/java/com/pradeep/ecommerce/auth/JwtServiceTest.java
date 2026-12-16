@@ -4,8 +4,15 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.nio.charset.StandardCharsets;
+import java.util.Date;
+
 import com.pradeep.ecommerce.user.User;
 import com.pradeep.ecommerce.user.UserRole;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.SignatureAlgorithm;
+import io.jsonwebtoken.UnsupportedJwtException;
+import io.jsonwebtoken.security.Keys;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.ConfigDataApplicationContextInitializer;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
@@ -46,6 +53,23 @@ class JwtServiceTest {
         assertThrows(IllegalArgumentException.class, () -> new JwtService(null, null, 60));
         assertThrows(IllegalArgumentException.class, () -> new JwtService("short", null, 60));
         assertThrows(IllegalArgumentException.class, () -> new JwtService(SECRET, 0L, 60));
+    }
+
+    @Test
+    void rejectsTokensSignedWithAnAlgorithmOtherThanHs256() {
+        String longSecret = "0123456789".repeat(7);
+        byte[] keyBytes = longSecret.getBytes(StandardCharsets.UTF_8);
+        JwtService jwtService = new JwtService(longSecret, 120_000L, 2);
+        long now = System.currentTimeMillis();
+        String token = Jwts.builder()
+                .setSubject("test@example.com")
+                .claim("role", "CUSTOMER")
+                .setIssuedAt(new Date(now))
+                .setExpiration(new Date(now + 60_000))
+                .signWith(Keys.hmacShaKeyFor(keyBytes), SignatureAlgorithm.HS512)
+                .compact();
+
+        assertThrows(UnsupportedJwtException.class, () -> jwtService.validateToken(token));
     }
 
     @Test

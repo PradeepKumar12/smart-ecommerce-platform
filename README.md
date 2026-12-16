@@ -303,6 +303,8 @@ npm.cmd run lint
 
 The Phase 17 static-analysis, test-coverage and dependency-review results are in [docs/code-quality-report.md](docs/code-quality-report.md). JaCoCo reports are generated under `backend/target/site/jacoco/`; Vitest coverage output is under the ignored `frontend/coverage/` directory.
 
+Phase 18 security controls and remaining risks are documented in [docs/security-review.md](docs/security-review.md). Configure `CORS_ALLOWED_ORIGINS` as a comma-separated exact origin allowlist when the frontend calls the backend directly; bearer-token CORS does not enable credentials.
+
 ## Environment Variables
 
 `.env.example` documents local values but Spring Boot does not load it automatically. Export required values in PowerShell:
@@ -312,6 +314,7 @@ $env:SERVER_PORT="8080"
 $env:DB_URL="jdbc:h2:mem:ecommerce;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE"
 $env:DB_USERNAME="sa"
 $env:DB_PASSWORD=""
+$env:CORS_ALLOWED_ORIGINS="http://localhost:5173"
 $env:JWT_SECRET="replace-with-a-random-secret-at-least-32-characters"
 ```
 

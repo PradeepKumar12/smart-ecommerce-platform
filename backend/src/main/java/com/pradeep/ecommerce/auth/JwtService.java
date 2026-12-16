@@ -9,6 +9,7 @@ import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jws;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
+import io.jsonwebtoken.UnsupportedJwtException;
 import io.jsonwebtoken.security.Keys;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -46,10 +47,14 @@ public class JwtService {
     }
 
     public Jws<Claims> validateToken(String token) {
-        return Jwts.parserBuilder()
+        Jws<Claims> parsed = Jwts.parserBuilder()
                 .setSigningKey(signingKey)
                 .build()
                 .parseClaimsJws(token);
+        if (!SignatureAlgorithm.HS256.getValue().equals(parsed.getHeader().getAlgorithm())) {
+            throw new UnsupportedJwtException("Unsupported JWT signature algorithm");
+        }
+        return parsed;
     }
 
     public String getEmail(String token) {
