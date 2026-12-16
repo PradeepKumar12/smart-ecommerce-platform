@@ -30,3 +30,5 @@
 - Admin dashboard role guards are a UX boundary only; every management, report and refund operation still depends on backend authorization. Reusing the shared token-aware API client keeps the frontend from creating a second credential-handling path.
 - Admin list pagination and status/date filters should be driven by backend page metadata and query contracts; local filtering of only the current page would misrepresent platform-wide results.
 - Refund confirmation should retain a stable idempotency key while retrying the same operation, so an uncertain client response does not create a second logical refund.
+- Line and branch coverage are separate indicators: a passing suite can still leave entire page modules unexecuted, so review per-module coverage alongside totals before interpreting the aggregate.
+- Static analyzers report patterns, not automatic defects. Review constructor-injection and ORM relationship warnings in context; avoid suppressing broad rule categories or changing framework-required relationships without evidence.

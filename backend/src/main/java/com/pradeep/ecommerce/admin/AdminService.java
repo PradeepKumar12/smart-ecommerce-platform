@@ -225,7 +225,7 @@ public class AdminService {
         validatePagination(page, size);
         LocalDateTime fromTime = from == null ? null : from.atStartOfDay();
         LocalDateTime toTime = to == null ? null : to.atTime(LocalTime.MAX);
-        Page<com.pradeep.ecommerce.payment.Payment> payments =
+        Page<Payment> payments =
                 paymentRepository.findAdminPayments(
                         status, operation, fromTime, toTime,
                         PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "id")));

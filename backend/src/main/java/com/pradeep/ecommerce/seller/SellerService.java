@@ -29,7 +29,6 @@ import com.pradeep.ecommerce.product.Product;
 import com.pradeep.ecommerce.product.ProductMapper;
 import com.pradeep.ecommerce.product.ProductRepository;
 import com.pradeep.ecommerce.product.UpdateProductRequest;
-import com.pradeep.ecommerce.user.RegisterUserRequest;
 import com.pradeep.ecommerce.user.User;
 import com.pradeep.ecommerce.user.UserRepository;
 import com.pradeep.ecommerce.user.UserRole;

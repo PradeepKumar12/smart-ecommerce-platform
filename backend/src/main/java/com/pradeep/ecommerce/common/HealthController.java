@@ -2,7 +2,6 @@ package com.pradeep.ecommerce.common;
 
 import java.util.Map;
 
-import com.pradeep.ecommerce.common.ApiResponse;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;

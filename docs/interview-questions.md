@@ -92,3 +92,9 @@
 
 31. **How does the dashboard avoid duplicate refund requests?**
      It confirms the operation and sends an idempotency key to the backend refund service. The same key must be reused if the request outcome is uncertain; backend idempotency remains the source of truth.
+
+32. **Why should coverage percentages be reviewed by module as well as in aggregate?**
+     A high-level percentage can hide entire untested areas. Per-module coverage shows where workflows or pages have no tests, while branch coverage reveals decision paths not exercised by line coverage alone.
+
+33. **Why should SpotBugs or PMD findings be reviewed rather than suppressed wholesale?**
+     Static analyzers identify suspicious patterns, but frameworks such as Spring and JPA intentionally use constructor injection and mutable relationships. Each finding needs context-sensitive validation; suppressions should be narrow and justified.

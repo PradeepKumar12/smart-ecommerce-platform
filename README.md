@@ -292,8 +292,16 @@ Admin APIs provide paginated customer, seller, product, order, inventory and pay
 
 ```powershell
 cd backend
-mvn test
+mvn clean verify
+
+cd ..\frontend
+npm.cmd test
+npm.cmd run test:coverage
+npm.cmd run build
+npm.cmd run lint
 ```
+
+The Phase 17 static-analysis, test-coverage and dependency-review results are in [docs/code-quality-report.md](docs/code-quality-report.md). JaCoCo reports are generated under `backend/target/site/jacoco/`; Vitest coverage output is under the ignored `frontend/coverage/` directory.
 
 ## Environment Variables
 
