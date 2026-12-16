@@ -41,6 +41,8 @@ public class SecurityConfig {
                         "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs", "/v3/api-docs/**").permitAll()
                 .antMatchers(HttpMethod.GET, "/api/products/**").permitAll()
                 .antMatchers(HttpMethod.POST, "/api/users/register").permitAll()
+                .antMatchers(HttpMethod.POST, "/api/seller/register").permitAll()
+                .antMatchers("/api/seller/**").hasRole("SELLER")
                 .antMatchers(HttpMethod.GET, "/api/users").hasRole("ADMIN")
                 .antMatchers(HttpMethod.GET, "/api/users/*").authenticated()
                 .antMatchers(HttpMethod.POST, "/api/products").hasRole("ADMIN")

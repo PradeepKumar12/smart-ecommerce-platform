@@ -71,3 +71,9 @@
 
 24. **Why are protected frontend routes not an authorization boundary?**
     Users can call the API directly; the backend must authenticate requests and enforce roles and resource ownership.
+
+25. **How do seller APIs prevent cross-seller access?**
+     Seller identity comes from the authenticated JWT principal, and product/order queries include that seller ID. Missing or unowned rows return `404`.
+
+26. **How are seller refunds and duplicate payment events handled?**
+     Gross sales require a successful payment and a non-cancelled order. Refund rows are de-duplicated by idempotency key and subtracted once; mixed-seller refunds are allocated by item subtotal share.

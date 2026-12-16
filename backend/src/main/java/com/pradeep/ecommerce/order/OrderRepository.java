@@ -30,4 +30,15 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     Optional<Order> findByIdAndUserIdForUpdate(
             @Param("orderId") Long orderId,
             @Param("userId") Long userId);
+
+    @EntityGraph(attributePaths = "items")
+    @Query("select distinct o from Order o join o.items oi "
+            + "where oi.sellerId = :sellerId order by o.createdAt desc")
+    List<Order> findSellerOrders(@Param("sellerId") Long sellerId);
+
+    @EntityGraph(attributePaths = "items")
+    @Query("select o from Order o join o.items oi "
+            + "where o.id = :orderId and oi.sellerId = :sellerId")
+    Optional<Order> findSellerOrder(@Param("orderId") Long orderId,
+                                    @Param("sellerId") Long sellerId);
 }

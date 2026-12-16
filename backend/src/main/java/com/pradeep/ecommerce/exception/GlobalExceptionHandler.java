@@ -171,6 +171,20 @@ public class GlobalExceptionHandler {
         return badRequest("Validation failed", Map.of("idempotencyKey", exception.getMessage()));
     }
 
+    @ExceptionHandler(SellerProfileNotFoundException.class)
+    public ResponseEntity<ApiError> handleSellerProfileNotFound(SellerProfileNotFoundException exception) {
+        ApiError error = new ApiError(
+                HttpStatus.NOT_FOUND.value(), "Not Found", exception.getMessage(), Map.of());
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
+    }
+
+    @ExceptionHandler(SellerSuspendedException.class)
+    public ResponseEntity<ApiError> handleSellerSuspended(SellerSuspendedException exception) {
+        ApiError error = new ApiError(
+                HttpStatus.CONFLICT.value(), "Conflict", exception.getMessage(), Map.of());
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(error);
+    }
+
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ApiError> handleAccessDenied(AccessDeniedException exception) {
         ApiError error = new ApiError(

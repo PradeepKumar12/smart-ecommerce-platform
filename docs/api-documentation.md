@@ -61,6 +61,29 @@ The frontend Axios response interceptor extracts `data` from successful envelope
 | POST | `/api/payments/{orderId}/refund` | ADMIN, for any order |
 | GET | `/api/payments/{orderId}` | Authenticated order owner |
 
+### Seller APIs
+
+All `/api/seller/**` routes require `ROLE_SELLER`, except public `POST /api/seller/register`.
+
+| Method | Path | Access |
+|---|---|---|
+| POST | `/api/seller/register` | Public; creates SELLER and ACTIVE profile |
+| GET | `/api/seller/profile` | Seller |
+| PUT | `/api/seller/profile` | Seller |
+| GET | `/api/seller/products` | Seller; own products only |
+| POST | `/api/seller/products` | Seller; own products only |
+| GET | `/api/seller/products/{productId}` | Seller; own product only |
+| PUT | `/api/seller/products/{productId}` | Seller; own product only |
+| DELETE | `/api/seller/products/{productId}` | Seller; own product only |
+| PUT | `/api/seller/inventory/{productId}` | Seller; own inventory only |
+| GET | `/api/seller/inventory/low-stock?threshold=10` | Seller; own inventory only |
+| GET | `/api/seller/orders` | Seller; own order items only |
+| GET | `/api/seller/orders/{orderId}` | Seller; own order items only |
+| GET | `/api/seller/sales` | Seller; verified paid, non-cancelled sales |
+| GET | `/api/seller/earnings` | Seller; gross, refunds, net |
+
+Seller ownership failures return `404`, not `403`, to avoid resource-ID disclosure. Suspended sellers receive `409` for product and inventory writes. Sales exclude cancelled and unpaid orders. Net revenue subtracts distinct refund records once and allocates a mixed-order refund by the seller's share of the order subtotal.
+
 For protected routes, send `Authorization: Bearer <token>`. Login response data includes `token`, `tokenType`, `email`, and `role`.
 `GET /api/auth/me` returns the authenticated user's DTO in the existing success envelope. The token lifetime uses `JWT_EXPIRATION_MS` when set; otherwise `JWT_EXPIRATION_MINUTES` defaults to 60. User roles in responses remain `CUSTOMER`, `SELLER`, or `ADMIN`; Spring Security authorities use the `ROLE_` prefix.
 

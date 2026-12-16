@@ -42,6 +42,9 @@ public class OrderItem {
     @Column(nullable = false, precision = 19, scale = 2)
     private BigDecimal subtotal;
 
+    @Column(name = "seller_id")
+    private Long sellerId;
+
     protected OrderItem() {
     }
 
@@ -51,6 +54,7 @@ public class OrderItem {
         this.unitPrice = product.getPrice();
         this.quantity = quantity;
         this.subtotal = unitPrice.multiply(BigDecimal.valueOf(quantity));
+        this.sellerId = product.getSellerId();
     }
 
     public Long getId() {
@@ -75,6 +79,10 @@ public class OrderItem {
 
     public BigDecimal getSubtotal() {
         return subtotal;
+    }
+
+    public Long getSellerId() {
+        return sellerId;
     }
 
     public void setOrder(Order order) {

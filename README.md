@@ -247,6 +247,25 @@ Order checkout, payment success, payment failure, payment refund, and order stat
 
 Notification writes run in a separate transaction. A failure is logged without recipient or message contents and does not undo the order or payment. These in-process events are not durable: a process crash after business commit or a notification write failure can lose a notification; there is no automatic retry. Notification records contain recipient addresses and should be protected and retained according to the deployment's data policy. Existing events are not backfilled.
 
+## Seller Backend
+
+Phase 12 adds public seller registration and seller-only profile, product, inventory, order, sales and earnings APIs. Seller registration is role-forcing: `ROLE_SELLER` is assigned by the server and a seller profile is created with `ACTIVE` status.
+
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/api/seller/register` | Public seller registration |
+| GET/PUT | `/api/seller/profile` | Read or update the seller profile |
+| GET/POST | `/api/seller/products` | List or create owned products |
+| GET/PUT/DELETE | `/api/seller/products/{productId}` | Read, update or delete an owned product |
+| PUT | `/api/seller/inventory/{productId}` | Update stock for an owned product |
+| GET | `/api/seller/inventory/low-stock?threshold=10` | List owned low-stock products |
+| GET | `/api/seller/orders` | List orders containing owned items |
+| GET | `/api/seller/orders/{orderId}` | Read only the owned seller items in an order |
+| GET | `/api/seller/sales` | Sold quantity, order count and gross sales by day/month |
+| GET | `/api/seller/earnings` | Gross sales, refunds and net revenue |
+
+Seller routes require `ROLE_SELLER`. Other sellers' resources return `404`. Suspended sellers may maintain profile data but cannot create or edit products or inventory. Existing products remain platform-owned when `seller_id` is `NULL`; Flyway V12 adds `seller_id` and seller-profile tables plus indexes.
+
 ## React Frontend
 
 The React + TypeScript frontend lives in `frontend/`. Start the Spring backend on port `8080`, then run:

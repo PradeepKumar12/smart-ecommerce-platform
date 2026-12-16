@@ -23,3 +23,6 @@
 - Add a unique tiebreaker to paginated sorting so equal sort values have a deterministic order within an unchanged dataset.
 - A payment request with an uncertain response must reuse its original idempotency key and parameters; generating a new key can create a second attempt.
 - Client-side route guards improve navigation but cannot enforce ownership; the API must enforce it independently.
+- Seller ownership is an invariant enforced in repository queries and service lookups, not only by route role. Missing or unowned seller resources return `404` to avoid leaking identifiers.
+- Purchase-time order items snapshot `seller_id` when the product is owned by a seller. Platform-owned products use `NULL`, preserving existing catalog records.
+- Seller financial reports use persisted order items and successful payment records. Cancelled and unpaid orders are excluded, and append-only refund records are de-duplicated by idempotency key.

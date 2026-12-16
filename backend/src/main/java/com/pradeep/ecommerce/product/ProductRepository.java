@@ -1,6 +1,7 @@
 package com.pradeep.ecommerce.product;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Optional;
 
 import javax.persistence.LockModeType;
@@ -20,6 +21,13 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
     boolean existsByName(String name);
 
     boolean existsByNameAndIdNot(String name, Long id);
+
+    List<Product> findBySellerIdOrderByIdAsc(Long sellerId);
+
+    List<Product> findBySellerIdAndStockQuantityLessThanEqualOrderByStockQuantityAscIdAsc(
+            Long sellerId, Integer threshold);
+
+    Optional<Product> findByIdAndSellerId(Long id, Long sellerId);
 
     @Query("select p from Product p "
             + "where (:name is null or lower(p.name) like lower(concat('%', :name, '%')) escape '!') "
